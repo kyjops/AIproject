@@ -1,0 +1,24 @@
+﻿doc_id,file_name,page,device_model,parameter,value,unit,evidence
+doc1_scan,doc1_scan.pdf,1,ABC-200,输入电压,380,V,输入电压：三相 380V AC ±15%
+doc1_scan,doc1_scan.pdf,1,ABC-200,输出频率范围,0.00~400.00,Hz,输出频率范围：0.00 ～ 400.00Hz
+doc1_scan,doc1_scan.pdf,1,ABC-200,额定输出电流,7.5,A,额定输出电流：7.5A（对应 3kW 机型）
+doc1_scan,doc1_scan.pdf,1,ABC-200,防护等级,IP20,-,防护等级：IP20
+doc1_scan,doc1_scan.pdf,1,ABC-200,使用环境温度,-10~40,℃,使用环境温度：-10℃ ～ 40℃
+doc1_scan,doc1_scan.pdf,1,ABC-200,整机重量,2.8,kg,整机重量：2.8kg
+doc1_scan,doc1_scan.pdf,1,ABC-200,通信协议,,,
+doc2_text,doc2_text.pdf,1,XYZ-1000,工作温度,-20~60,℃,工作温度 -20℃ ～ 60℃
+doc2_text,doc2_text.pdf,1,XYZ-1000,存储温度,-40~85,℃,存储温度 -40℃ ～ 85℃
+doc2_text,doc2_text.pdf,1,XYZ-1000,额定电压,220,V,额定电压 220V AC
+doc2_text,doc2_text.pdf,1,XYZ-1000,额定功率,15,W,额定功率 15W
+doc2_text,doc2_text.pdf,1,XYZ-1000,防护等级,IP65,-,防护等级 IP65
+doc2_text,doc2_text.pdf,1,XYZ-1000,通信接口,RS-485,-,通信接口 RS-485（Modbus RTU）
+doc2_text,doc2_text.pdf,1,XYZ-1000,整机重量,0.45,kg,整机重量 0.45kg
+doc2_text,doc2_text.pdf,1,XYZ-1000,噪音等级,,,
+doc3_docx,doc3_docx.docx,1,DEF-30,温度量程,-40~80,℃,温度量程 -40℃ ～ 80℃
+doc3_docx,doc3_docx.docx,1,DEF-30,温度精度,±0.3,℃,温度精度 ±0.3℃
+doc3_docx,doc3_docx.docx,1,DEF-30,湿度量程,0~100,%RH,湿度量程 0% ～ 100%RH
+doc3_docx,doc3_docx.docx,1,DEF-30,供电电压,12~24,V,供电电压 12V DC ～ 24V DC
+doc3_docx,doc3_docx.docx,1,DEF-30,防护等级,IP54,-,防护等级 IP54
+doc3_docx,doc3_docx.docx,1,DEF-30,通信协议,Modbus RTU,-,通信协议 Modbus RTU
+doc3_docx,doc3_docx.docx,1,DEF-30,整机重量,120,g,整机重量 120g
+doc3_docx,doc3_docx.docx,1,DEF-30,噪音等级,,,
