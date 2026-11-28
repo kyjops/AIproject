@@ -14,6 +14,13 @@ __pycache__/
 # 真实数据与运行日志 —— 只保留说明/占位文件
 data/*
 !data/README.md
+# 例外：D7 标注用的三份「自制样例」可以提交（不含任何真实/客户资料）
+# 注意 git 的规则：父目录被忽略时，子文件的 ! 例外不生效，所以必须先放行 data/raw/ 目录
+!data/raw/
+data/raw/*
+!data/raw/doc1_scan.pdf
+!data/raw/doc2_text.pdf
+!data/raw/doc3_docx.docx
 logs/*
 !logs/.gitkeep
 

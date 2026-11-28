@@ -1,3 +1,11 @@
 # run: pip install -r requirements.txt
 openai>=1.30.0
 python-dotenv>=1.0.0
+
+# D7 标注校验 / D10 文档解析
+pdfplumber>=0.11.0
+python-docx>=1.1.0
+
+# 仅用于重新生成 data/raw 下的样例文档（tools/make_sample_docs.py）
+reportlab>=4.0.0
+pillow>=10.0.0

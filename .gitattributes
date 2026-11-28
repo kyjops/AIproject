@@ -1,0 +1,7 @@
+# 二进制文件禁止换行转换：否则 PDF / docx 会被 git 当成文本改写，克隆下来打不开
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.jpeg binary
