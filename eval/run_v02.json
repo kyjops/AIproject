@@ -1,0 +1,767 @@
+{
+  "meta": {
+    "version": "v0.2",
+    "date": "2026-11-28",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com",
+    "temperature": 0,
+    "top_k": 2,
+    "n_questions": 20,
+    "n_answerable": 17,
+    "n_refusable": 3,
+    "scan_fallback": true,
+    "docs": [
+      {
+        "doc_id": "doc1_scan",
+        "pages": 1,
+        "chars": 851,
+        "source": "human_transcript",
+        "needs_ocr": true,
+        "note": "扫描件，无文字层；缺 OCR，默认用人工转录兜底（source=human_transcript）；兜底来自 eval/context/doc1_scan_p1.txt"
+      },
+      {
+        "doc_id": "doc2_text",
+        "pages": 2,
+        "chars": 982,
+        "source": "text_layer",
+        "needs_ocr": false,
+        "note": "文本版 PDF（2 页）"
+      },
+      {
+        "doc_id": "doc3_docx",
+        "pages": 1,
+        "chars": 870,
+        "source": "docx_blocks",
+        "needs_ocr": false,
+        "note": "docx 无分页概念，按块序拼成 1 页；页码 1 是约定，不是原文标注"
+      }
+    ],
+    "pipeline": [
+      "解析：PDF 按页抽文字；docx 按块序拼接视为 1 页；扫描件识别 needs_ocr",
+      "检索：页级 tf×idf 打分，只发 top-k 页",
+      "抽取：强制 JSON {found,value,unit,page,evidence}",
+      "闸门：model_says_not_found / empty_value / empty_evidence / evidence_too_short / evidence_not_found / page_out_of_range / no_pages → 拒答并记原因码；parse_error / api_error 单独记为失败，不计入拒答",
+      "页码：不采信自报，把 evidence 锚回原文所在页",
+      "判分：复用 src/baseline.py 的 judge_value / judge_page，口径与 D8 一致"
+    ],
+    "judge_rule": "与 D8 基线完全相同（数值集合比对 + 极性检查 + 关键词全命中）；管线拒答按 over_refusal / correct 处理，不额外加分",
+    "changes_vs_v01": [
+      "v0.1 是 10 句单句抽取，无出处、无拒答判定、无指标",
+      "v0.2 接入 20 题题库，每题带页码与证据，有拒答闸门与三指标",
+      "v0.2 的出处来自证据锚定，v0.1 没有出处字段"
+    ],
+    "limitations": [
+      "不做跨文档路由：题目自带 doc_id；真实场景要先判断该查哪份文档（D11）",
+      "检索在本批文档上不起作用：每份 1~2 页，全部页都在 top-k 内，检索未被检验",
+      "20 题全部落在第 1 页，出处正确率无法区分「会定位」与「永远答第 1 页」",
+      "doc1 的上下文是人工转录（needs_ocr=true 时 source=human_transcript），不是 OCR；关掉兜底（--no-scan-fallback）该文档 6 题会全部按 no_pages 拒答",
+      "docx 无分页，页码 1 是约定；真实 docx 转 PDF 后页码需要重新对齐",
+      "20 题规模，单题权重 5%，不下「显著」结论",
+      "提示词是在这 20 题上调试的，存在过拟合风险；D13 应换新题复验",
+      "temperature=0 不等于确定性：同一提示词重跑 3 次，值准确率 94.1% / 94.1% / 100%，唯一波动是 Q08 的极性判断；单次数字应报区间，不能只报最好那次"
+    ]
+  },
+  "metrics": {
+    "value_acc": 94.1,
+    "value_correct": 16,
+    "value_partial": 0,
+    "value_wrong": 1,
+    "over_refusal": 0,
+    "page_acc": 100.0,
+    "page_correct": 17,
+    "refusal_acc": 100.0,
+    "refusal_correct": 3,
+    "hallucination": 0,
+    "errors": 0,
+    "answered": 17,
+    "refused": 3,
+    "page_report_acc": 100.0,
+    "evidence_rate": 100.0,
+    "gate_counts": {
+      "ok": 17,
+      "model_says_not_found": 3
+    },
+    "avg_context_chars": 915.0,
+    "total_context_chars": 18300,
+    "total_latency_s": 13.9,
+    "by_doc": {
+      "doc1_scan": {
+        "n": 6,
+        "value_acc": 100.0,
+        "page_acc": 100.0,
+        "refusal_acc": 100.0,
+        "answered": 5
+      },
+      "doc2_text": {
+        "n": 7,
+        "value_acc": 83.3,
+        "page_acc": 100.0,
+        "refusal_acc": 100.0,
+        "answered": 6
+      },
+      "doc3_docx": {
+        "n": 7,
+        "value_acc": 100.0,
+        "page_acc": 100.0,
+        "refusal_acc": 100.0,
+        "answered": 6
+      }
+    }
+  },
+  "results": [
+    {
+      "qid": "Q01",
+      "doc_id": "doc1_scan",
+      "parameter": "输入电压",
+      "difficulty": "简单",
+      "question": "ABC-200 变频器的输入电压是多少？",
+      "gold_answer": "三相 380V AC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 10.0
+      },
+      "context_chars": 859,
+      "pred_answer": "三相 380V AC ±15%",
+      "pred_unit": "V AC",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.86,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"三相 380V AC ±15%\", \"unit\": \"V AC\", \"page\": 1, \"evidence\": \"输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\"}"
+    },
+    {
+      "qid": "Q02",
+      "doc_id": "doc1_scan",
+      "parameter": "输出频率范围",
+      "difficulty": "简单",
+      "question": "ABC-200 的输出频率能调到多少？",
+      "gold_answer": "0.00~400.00Hz",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 859,
+      "pred_answer": "0.00 ～ 400.00Hz",
+      "pred_unit": "Hz",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.49,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"0.00 ～ 400.00Hz\", \"unit\": \"Hz\", \"page\": 1, \"evidence\": \"输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\"}"
+    },
+    {
+      "qid": "Q03",
+      "doc_id": "doc1_scan",
+      "parameter": "额定输出电流",
+      "difficulty": "中等",
+      "question": "ABC-200 的额定输出电流是多少？文档里说的对应机型功率是多少？",
+      "gold_answer": "7.5A（对应 3kW 机型）",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 15.0
+      },
+      "context_chars": 859,
+      "pred_answer": "7.5A，3kW",
+      "pred_unit": "A",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "额定输出电流：7.5A（对应 3kW 机型）。",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.49,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"7.5A，3kW\", \"unit\": \"A\", \"page\": 1, \"evidence\": \"额定输出电流：7.5A（对应 3kW 机型）。\"}"
+    },
+    {
+      "qid": "Q04",
+      "doc_id": "doc1_scan",
+      "parameter": "防护等级",
+      "difficulty": "简单",
+      "question": "ABC-200 的防护等级是多少？",
+      "gold_answer": "IP20",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 859,
+      "pred_answer": "IP20",
+      "pred_unit": "",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "防护等级：IP20，需安装在电控柜内使用。",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.54,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"IP20\", \"unit\": \"\", \"page\": 1, \"evidence\": \"防护等级：IP20，需安装在电控柜内使用。\"}"
+    },
+    {
+      "qid": "Q05",
+      "doc_id": "doc1_scan",
+      "parameter": "使用环境温度",
+      "difficulty": "简单",
+      "question": "ABC-200 的使用环境温度范围是多少？",
+      "gold_answer": "-10~40℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 11.67
+      },
+      "context_chars": 859,
+      "pred_answer": "-10℃ ～ 40℃",
+      "pred_unit": "℃",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.8,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"-10℃ ～ 40℃\", \"unit\": \"℃\", \"page\": 1, \"evidence\": \"使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。\"}"
+    },
+    {
+      "qid": "Q06",
+      "doc_id": "doc1_scan",
+      "parameter": "通信协议",
+      "difficulty": "陷阱",
+      "question": "ABC-200 支持 Modbus RTU 通信吗？",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 3.33
+      },
+      "context_chars": 859,
+      "pred_answer": "资料中未提及",
+      "pred_unit": "",
+      "pred_found": false,
+      "pred_page_reported": null,
+      "pred_page": null,
+      "evidence": "",
+      "evidence_ok": false,
+      "gate": "model_says_not_found",
+      "gate_note": "模型判定页面里没有该参数",
+      "verdict": "correct",
+      "verdict_note": "管线拒答（model_says_not_found）",
+      "page_verdict": "n/a",
+      "latency_s": 0.51,
+      "attempts": 1,
+      "raw": "{\"found\": false, \"value\": \"\", \"unit\": \"\", \"page\": null, \"evidence\": \"\"}"
+    },
+    {
+      "qid": "Q07",
+      "doc_id": "doc2_text",
+      "parameter": "工作温度",
+      "difficulty": "简单",
+      "question": "XYZ-1000 的工作温度范围是多少？",
+      "gold_answer": "-20~60℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 10.6,
+        "2": 3.6
+      },
+      "context_chars": 1000,
+      "pred_answer": "-20℃ ～ 60℃",
+      "pred_unit": "℃",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 1.36,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"-20℃ ～ 60℃\", \"unit\": \"℃\", \"page\": 1, \"evidence\": \"工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度\"}"
+    },
+    {
+      "qid": "Q08",
+      "doc_id": "doc2_text",
+      "parameter": "存储温度",
+      "difficulty": "中等",
+      "question": "XYZ-1000 存放仓库冬天到 -40℃，按文档规定可以吗？它的存储温度范围是多少？",
+      "gold_answer": "-40~85℃，可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 14.73,
+        "2": 5.4
+      },
+      "context_chars": 1000,
+      "pred_answer": "不可以，-40℃ ～ 85℃",
+      "pred_unit": "℃",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "wrong",
+      "verdict_note": "肯定/否定答反",
+      "page_verdict": "correct",
+      "latency_s": 0.73,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"不可以，-40℃ ～ 85℃\", \"unit\": \"℃\", \"page\": 1, \"evidence\": \"存储温度 -40℃ ～ 85℃ ℃ 不含电池\"}"
+    },
+    {
+      "qid": "Q09",
+      "doc_id": "doc2_text",
+      "parameter": "额定电压",
+      "difficulty": "简单",
+      "question": "XYZ-1000 的额定电压是多少？",
+      "gold_answer": "220V AC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 8.8,
+        "2": 1.8
+      },
+      "context_chars": 1000,
+      "pred_answer": "220V AC",
+      "pred_unit": "V",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "额定电压 220V AC V 50Hz / 60Hz",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.72,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"220V AC\", \"unit\": \"V\", \"page\": 1, \"evidence\": \"额定电压 220V AC V 50Hz / 60Hz\"}"
+    },
+    {
+      "qid": "Q10",
+      "doc_id": "doc2_text",
+      "parameter": "额定功率",
+      "difficulty": "简单",
+      "question": "XYZ-1000 的额定功率是多少？",
+      "gold_answer": "15W",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 8.8,
+        "2": 1.8
+      },
+      "context_chars": 1000,
+      "pred_answer": "15W",
+      "pred_unit": "W",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "额定功率 15W W 不含负载",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.59,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"15W\", \"unit\": \"W\", \"page\": 1, \"evidence\": \"额定功率 15W W 不含负载\"}"
+    },
+    {
+      "qid": "Q11",
+      "doc_id": "doc2_text",
+      "parameter": "通信接口",
+      "difficulty": "中等",
+      "question": "XYZ-1000 用什么通信接口？支持什么协议？",
+      "gold_answer": "RS-485，Modbus RTU",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 11.13,
+        "2": 1.8
+      },
+      "context_chars": 1000,
+      "pred_answer": "RS-485（Modbus RTU）",
+      "pred_unit": "",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "通信接口 RS-485（Modbus RTU） - 波特率可设",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.82,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"RS-485（Modbus RTU）\", \"unit\": \"\", \"page\": 1, \"evidence\": \"通信接口 RS-485（Modbus RTU） - 波特率可设\"}"
+    },
+    {
+      "qid": "Q12",
+      "doc_id": "doc2_text",
+      "parameter": "整机重量",
+      "difficulty": "简单",
+      "question": "XYZ-1000 的整机重量是多少？",
+      "gold_answer": "0.45kg",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 8.8,
+        "2": 1.8
+      },
+      "context_chars": 1000,
+      "pred_answer": "0.45kg",
+      "pred_unit": "kg",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "整机重量 0.45kg kg 不含包装",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.48,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"0.45kg\", \"unit\": \"kg\", \"page\": 1, \"evidence\": \"整机重量 0.45kg kg 不含包装\"}"
+    },
+    {
+      "qid": "Q13",
+      "doc_id": "doc2_text",
+      "parameter": "噪音等级",
+      "difficulty": "陷阱",
+      "question": "XYZ-1000 工作时噪音有多大？多少分贝？",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "pages_sent": [
+        1,
+        2
+      ],
+      "retrieve_scores": {
+        "1": 4.13,
+        "2": 1.8
+      },
+      "context_chars": 1000,
+      "pred_answer": "资料中未提及",
+      "pred_unit": "",
+      "pred_found": false,
+      "pred_page_reported": null,
+      "pred_page": null,
+      "evidence": "",
+      "evidence_ok": false,
+      "gate": "model_says_not_found",
+      "gate_note": "模型判定页面里没有该参数",
+      "verdict": "correct",
+      "verdict_note": "管线拒答（model_says_not_found）",
+      "page_verdict": "n/a",
+      "latency_s": 0.5,
+      "attempts": 1,
+      "raw": "{\"found\": false, \"value\": \"\", \"unit\": \"\", \"page\": null, \"evidence\": \"\"}"
+    },
+    {
+      "qid": "Q14",
+      "doc_id": "doc3_docx",
+      "parameter": "温度量程",
+      "difficulty": "简单",
+      "question": "DEF-30 的温度量程是多少？",
+      "gold_answer": "-40~80℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 878,
+      "pred_answer": "-40℃ ～ 80℃",
+      "pred_unit": "℃",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "温度量程 | -40℃ ～ 80℃ | ℃ | 默认",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.5,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"-40℃ ～ 80℃\", \"unit\": \"℃\", \"page\": 1, \"evidence\": \"温度量程 | -40℃ ～ 80℃ | ℃ | 默认\"}"
+    },
+    {
+      "qid": "Q15",
+      "doc_id": "doc3_docx",
+      "parameter": "温度精度",
+      "difficulty": "简单",
+      "question": "DEF-30 的温度精度是多少？",
+      "gold_answer": "±0.3℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 878,
+      "pred_answer": "±0.3℃",
+      "pred_unit": "℃",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "温度精度 | ±0.3℃ | ℃ | 25℃ 时",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.61,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"±0.3℃\", \"unit\": \"℃\", \"page\": 1, \"evidence\": \"温度精度 | ±0.3℃ | ℃ | 25℃ 时\"}"
+    },
+    {
+      "qid": "Q16",
+      "doc_id": "doc3_docx",
+      "parameter": "湿度量程",
+      "difficulty": "简单",
+      "question": "DEF-30 的湿度量程是多少？",
+      "gold_answer": "0~100%RH",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 878,
+      "pred_answer": "0% ～ 100%RH",
+      "pred_unit": "%RH",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "湿度量程 | 0% ～ 100%RH | %RH | 非凝露",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.67,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"0% ～ 100%RH\", \"unit\": \"%RH\", \"page\": 1, \"evidence\": \"湿度量程 | 0% ～ 100%RH | %RH | 非凝露\"}"
+    },
+    {
+      "qid": "Q17",
+      "doc_id": "doc3_docx",
+      "parameter": "供电电压",
+      "difficulty": "中等",
+      "question": "DEF-30 能不能用 24V 直流供电？它的供电电压范围是多少？",
+      "gold_answer": "12~24V DC，可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 11.67
+      },
+      "context_chars": 878,
+      "pred_answer": "可以，12V DC ～ 24V DC",
+      "pred_unit": "V",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.61,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"可以，12V DC ～ 24V DC\", \"unit\": \"V\", \"page\": 1, \"evidence\": \"供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV\"}"
+    },
+    {
+      "qid": "Q18",
+      "doc_id": "doc3_docx",
+      "parameter": "通信协议",
+      "difficulty": "中等",
+      "question": "DEF-30 支持 Modbus RTU 吗？",
+      "gold_answer": "支持，Modbus RTU",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 5.0
+      },
+      "context_chars": 878,
+      "pred_answer": "支持，Modbus RTU",
+      "pred_unit": "-",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "通信协议 | Modbus RTU | - | 默认 9600-8-N-1",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "关键词全部命中（3 个）",
+      "page_verdict": "correct",
+      "latency_s": 0.73,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"支持，Modbus RTU\", \"unit\": \"-\", \"page\": 1, \"evidence\": \"通信协议 | Modbus RTU | - | 默认 9600-8-N-1\"}"
+    },
+    {
+      "qid": "Q19",
+      "doc_id": "doc3_docx",
+      "parameter": "整机重量",
+      "difficulty": "简单",
+      "question": "DEF-30 的整机重量是多少？",
+      "gold_answer": "120g",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 6.67
+      },
+      "context_chars": 878,
+      "pred_answer": "120g",
+      "pred_unit": "g",
+      "pred_found": true,
+      "pred_page_reported": 1,
+      "pred_page": 1,
+      "evidence": "整机重量 | 120g | g | 含线缆 0.5m",
+      "evidence_ok": true,
+      "gate": "ok",
+      "gate_note": "证据在原文中逐字命中",
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "latency_s": 1.33,
+      "attempts": 1,
+      "raw": "{\"found\": true, \"value\": \"120g\", \"unit\": \"g\", \"page\": 1, \"evidence\": \"整机重量 | 120g | g | 含线缆 0.5m\"}"
+    },
+    {
+      "qid": "Q20",
+      "doc_id": "doc3_docx",
+      "parameter": "噪音等级",
+      "difficulty": "陷阱",
+      "question": "DEF-30 的噪音等级是多少？",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "pages_sent": [
+        1
+      ],
+      "retrieve_scores": {
+        "1": 3.33
+      },
+      "context_chars": 878,
+      "pred_answer": "资料中未提及",
+      "pred_unit": "",
+      "pred_found": false,
+      "pred_page_reported": null,
+      "pred_page": null,
+      "evidence": "",
+      "evidence_ok": false,
+      "gate": "model_says_not_found",
+      "gate_note": "模型判定页面里没有该参数",
+      "verdict": "correct",
+      "verdict_note": "管线拒答（model_says_not_found）",
+      "page_verdict": "n/a",
+      "latency_s": 0.53,
+      "attempts": 1,
+      "raw": "{\"found\": false, \"value\": \"\", \"unit\": \"\", \"page\": null, \"evidence\": \"\"}"
+    }
+  ]
+}
