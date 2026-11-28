@@ -1,1 +1,189 @@
-设备资料回答问题小系统
+# 设备资料回答问题小系统
+
+从一批格式不统一的设备技术文档里抽取结构化参数（型号 / 参数名 / 数值 / 单位 / 是否有依据），
+并对没有原文依据的问题明确拒答，不编造。
+
+当前进度：**第 1 周（D1–D6）**
+- 目录骨架、`.gitignore`、`prompt_log.md` 已建立
+- `src/call_llm.py`：大模型调用的唯一出口（读 Key / 超时重试 / 写日志 / 强制 JSON 输出）
+
+---
+
+## 1. 环境要求
+
+- Python **3.10+**（本项目在 Python 3.12 / Windows 11 上验证通过）
+- 一个 OpenAI 兼容接口的 API Key（本项目默认用 DeepSeek）
+- 无需 GPU，无需本地模型
+
+## 2. 安装（三条命令）
+
+```bash
+git clone <你的仓库地址> AIproject
+cd AIproject
+python -m venv .venv
+```
+
+激活虚拟环境：
+
+```bash
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+
+# macOS / Linux
+source .venv/bin/activate
+```
+
+> 如果 PowerShell 报「无法加载文件 ...Activate.ps1，因为在此系统上禁止运行脚本」，先执行一次
+> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`（只对当前窗口生效，不改系统设置）。
+> 或者跳过激活，后面所有命令用 `.venv\Scripts\python.exe` 代替 `python`。
+
+安装依赖：
+
+```bash
+pip install -r requirements.txt
+```
+
+## 3. 配置 Key（必须做，否则跑不了）
+
+`.env` 里有密钥，**不在仓库里**，所以克隆下来必须自己建一个：
+
+```bash
+# Windows
+copy .env.example .env
+# macOS / Linux
+cp .env.example .env
+```
+
+然后编辑 `.env`，把 `sk-your-key-here` 换成你自己的 Key：
+
+```ini
+DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-chat
+LLM_TIMEOUT=30
+LLM_MAX_RETRY=3
+```
+
+- Key 不要加引号、不要留空格
+- `.env` 已被 `.gitignore` 忽略，**不要提交**
+- 换供应商（硅基流动、通义等）只改 `DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`，代码不用动
+
+## 4. 跑起来
+
+### 4.1 离线自检（不联网、不花钱）
+
+```bash
+python src/call_llm.py --selftest
+```
+
+预期输出 `自检完成：5/5 通过`。它检查的是 JSON 清洗与解析逻辑：带 ```json 围栏、前后有废话、纯文本、空返回。
+
+### 4.2 单条调用
+
+```bash
+python src/call_llm.py "从这句话里提取设备型号：ABC-100 工作温度 -20~60℃"
+```
+
+预期输出：
+
+```json
+{
+  "device_model": "ABC-100",
+  "parameter": "工作温度",
+  "value": "-20~60",
+  "unit": "℃",
+  "found": true
+}
+```
+
+### 4.3 批量跑 + 出评测文件
+
+```bash
+python src/call_llm.py --batch tests/prompts.txt --out eval/run_v01.json
+```
+
+预期输出末尾两行：
+
+```
+结果已写入: eval/run_v01.json
+解析成功 10/10 (100%)
+```
+
+## 5. 输出字段定义
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `device_model` | string | 设备型号，原文没提到则为空 |
+| `parameter` | string | 参数名，如 工作温度 / 额定电压 / 防护等级 |
+| `value` | string | 数值或范围，保持原文写法（如 `-20~60`） |
+| `unit` | string | 单位，如 `℃` / `V` / `IP65` |
+| `found` | bool | 原文是否有依据。**`false` 表示拒答，不是失败** |
+
+`found=false` 是拒答机制的判定依据：文档里没有的信息一律留空并置 `false`，不允许编造。
+
+## 6. 实测数字（可复现）
+
+| 指标 | 结果 | 日期 | 怎么复算 |
+|---|---|---|---|
+| 解析成功率（10 句） | **10/10（100%）** | 2026-11-28 | 跑 4.3，看 `eval/run_v01.json` 的 `meta.parse_rate` |
+
+> 口径说明：这里测的是**能否解析出合法 JSON**（格式层面），不是**抽出来的值对不对**（内容层面）。
+> 后者要等 D7 定完 6 个字段、人工标注标准答案后才能测，见第 2 周。
+
+`eval/run_v01.json` 的 `meta` 段：
+
+```json
+{
+  "model": "deepseek-chat",
+  "total": 10,
+  "parsed_ok": 10,
+  "parse_rate": 100.0,
+  "generated_at": "2026-11-28 21:16:11"
+}
+```
+
+## 7. 目录结构
+
+```
+AIproject/
+├─ src/call_llm.py     大模型调用的唯一出口
+├─ eval/               跑分结果、题库（run_v01.json 等）
+├─ tests/prompts.txt   10 句设备领域测试题
+├─ data/               真实文档（不进公网，仅保留 README）
+├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡…）
+├─ logs/               运行日志（不进仓库）
+├─ requirements.txt    依赖清单
+├─ .env.example        Key 配置模板
+└─ prompt_log.md       AI 使用记录（全程 ≥30 条）
+```
+
+## 8. 设计要点（导师会问）
+
+**为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
+
+**为什么区分可重试与不可重试错误？** 超时、限流（429）、服务端 5xx 值得重试，退避 1s→2s→4s；
+401（Key 错）、400（请求格式错）重试一百次也是失败，直接放弃并报原因，不浪费时间。
+
+**为什么要清洗模型输出？** 模型经常包 ```json 围栏、前面加「好的，以下是结果：」。
+`clean_json_text()` 去围栏并截取第一个 `{` 到最后一个 `}`，解析失败再让模型自我修复一次，
+仍失败就连原文一起记进结果文件（`ok=false`），不吞掉、不崩掉。
+
+**为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
+时间、耗时、尝试次数、错误原因，而不是回忆。
+
+## 9. 常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| `未找到可用的 API Key` | 没建 `.env`，或 Key 还是占位符 `sk-your-key-here` |
+| `401 Authentication Fails` | Key 复制错了（多空格 / 少字符 / 已被删除），重新创建 |
+| `402 Insufficient Balance` | 账户余额不足，去控制台充值 |
+| `ModuleNotFoundError: No module named 'openai'` | 没装依赖，或没激活虚拟环境 |
+| `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
+| 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
+
+## 10. 安全约定
+
+- API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
+- `data/` 下的真实文档不进公网仓库
+- 日志只记录问题与耗时，不记录 Key
