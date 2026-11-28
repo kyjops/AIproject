@@ -164,22 +164,49 @@ python src/check_gold.py --source-dir data/raw
 标注口径（字段定义、7 条规则、为什么 `value` 不写 `±15%`）见 `eval/gold/README.md`。
 `doc1_scan.pdf` 无文字层，脚本只能给 WARN，那 6 行需人工对着图核对。
 
-## 8. 目录结构
+## 8. D8 基线评测
+
+题库 `eval/questions_v0.csv`（20 题：17 有道答案 + 3 道文档里没有），两组跑法对比：
+
+```bash
+python src/baseline.py --mode A        # 裸问，不给文档
+python src/baseline.py --mode B        # 给该文档全文 + 问题
+python src/baseline.py --mode all      # 两组一起跑
+python src/baseline.py --mode all --rejudge   # 只按当前判分规则重算，不调接口
+```
+
+当前结果（`temperature=0`，判定口径见 `docs/D8_基线评测卡.md`）：
+
+| 指标 | 基线 A（裸问） | 基线 B（给全文） |
+|---|---|---|
+| 值准确率 | 29.4%（5/17） | 94.1%（16/17） |
+| 出处正确率 | 0.0% | 100.0% |
+| 拒答正确率 | 33.3%（1/3） | 100.0%（3/3） |
+| 编造条数 | 2 | 0 |
+
+B 组的 94.1% 是**上限参照**，不是 D10 要超过的目标——它的四个前提（页标记由人加、扫描件由人转录、文档仅 2 页、每题重发全文）在真实场景里都不成立。详见评测卡第 5 节。
+
+## 9. 目录结构
 
 ```
 AIproject/
 ├─ src/
 │  ├─ call_llm.py      大模型调用的唯一出口
-│  └─ check_gold.py    D7 标注表校验脚本
+│  ├─ check_gold.py    D7 标注表校验脚本
+│  └─ baseline.py      D8 基线评测（A/B 两组 + 判分）
 ├─ eval/
 │  ├─ run_v01.json     D6 批量跑分结果
+│  ├─ questions_v0.csv D9 二十题测试集
+│  ├─ context/         扫描件的人工转录（B 组上下文）
+│  ├─ baseline_A.json  基线 A 逐题结果
+│  ├─ baseline_B.json  基线 B 逐题结果
 │  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
 ├─ tests/prompts.txt   10 句设备领域测试题
 ├─ data/
 │  ├─ README.md        数据目录规则
 │  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
 ├─ tools/              样例文档生成脚本
-├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡…）
+├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡…）
 ├─ logs/               运行日志（不进仓库）
 ├─ requirements.txt    依赖清单
 ├─ .env.example        Key 配置模板
@@ -187,7 +214,7 @@ AIproject/
 └─ prompt_log.md       AI 使用记录（全程 ≥30 条）
 ```
 
-## 8. 设计要点
+## 10. 设计要点
 
 **为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
 
@@ -201,7 +228,7 @@ AIproject/
 **为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
 时间、耗时、尝试次数、错误原因，而不是回忆。
 
-## 9. 常见问题
+## 11. 常见问题
 
 | 现象 | 原因与处理 |
 |---|---|
@@ -212,7 +239,7 @@ AIproject/
 | `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
 | 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
 
-## 10. 安全约定
+## 12. 安全约定
 
 - API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
 - `data/` 下的真实文档不进公网仓库
