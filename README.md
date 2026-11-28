@@ -3,9 +3,9 @@
 从一批格式不统一的设备技术文档里抽取结构化参数（型号 / 参数名 / 数值 / 单位 / 是否有依据），
 并对没有原文依据的问题明确拒答，不编造。
 
-当前进度：**第 1 周（D1–D6）**
-- 目录骨架、`.gitignore`、`prompt_log.md` 已建立
-- `src/call_llm.py`：大模型调用的唯一出口（读 Key / 超时重试 / 写日志 / 强制 JSON 输出）
+当前进度：**第 2 周（D7–D10）已完成**
+- 第 1 周：目录骨架、`.gitignore`、`src/call_llm.py`（大模型调用的唯一出口：读 Key / 超时重试 / 写日志 / 强制 JSON）
+- 第 2 周：`eval/gold/` 人工标注 + 校验脚本、`eval/questions_v0.csv` 20 题题库、`src/baseline.py` 基线 A/B、**`src/extract.py` 抽取管线 v0.2**
 
 ---
 
@@ -186,27 +186,61 @@ python src/baseline.py --mode all --rejudge   # 只按当前判分规则重算�
 
 B 组的 94.1% 是**上限参照**，不是 D10 要超过的目标——它的四个前提（页标记由人加、扫描件由人转录、文档仅 2 页、每题重发全文）在真实场景里都不成立。详见评测卡第 5 节。
 
-## 9. 目录结构
+## 9. D10 抽取管线 v0.2
+
+一条命令跑完 20 题，每题输出「值 + 原文证据 + 页码」，**证据在原文里找不到就拒答**：
+
+```bash
+python src/extract.py                 # 正式跑，写 eval/run_v02.json
+python src/extract.py --limit 3       # 只跑前 3 题（调试）
+python src/extract.py --parse-only    # 只看文档解析，不发请求
+python src/extract.py --selftest      # 闸门自测，不发请求
+python src/extract.py --rejudge       # 不调接口，按当前规则重算
+```
+
+当前结果（判分函数直接复用 `src/baseline.py`，与 A/B 同一把尺子）：
+
+| 指标 | 基线 A | 基线 B | v0.2 |
+|---|---|---|---|
+| 值准确率 | 29.4% | 94.1% | **94.1%（16/17）** |
+| 出处正确率 | 0.0% | 100.0% | **100.0%（17/17）** |
+| 拒答正确率 | 33.3% | 100.0% | **100.0%（3/3）** |
+| 编造 | 2 条 | 0 条 | **0 条** |
+
+三件事必须一起说清楚：
+
+1. **94.1% 不是「超过基线」**，是和 B 组打平（差 0 题）。B 组的前提是本批文档只有 1~2 页、页标记由人加、扫描件由人转录；v0.2 去掉的是「整篇塞上下文」这个前提，不是数字。
+2. **唯一错的那题是判断题**（Q08「-40℃ 能存放吗」），值抄对了、证据引对了、结论答反了。同一提示词重跑 3 次得 94.1% / 94.1% / 100%——`temperature=0` 不等于确定性，数字应报区间。
+3. **没有 OCR 会掉到 64.7%**：`doc1_scan.pdf` 是扫描件，正式结果用了人工转录兜底；`--no-scan-fallback` 实测值是 64.7%（11/17），5 道题按 `no_pages` 拒答。
+
+数字、闸门命中、三次重跑与全部局限见 `docs/D10_抽取管线v0.2.md`；逐题原始输出在 `eval/run_v02.json`。
+
+## 10. 目录结构
 
 ```
 AIproject/
 ├─ src/
 │  ├─ call_llm.py      大模型调用的唯一出口
 │  ├─ check_gold.py    D7 标注表校验脚本
-│  └─ baseline.py      D8 基线评测（A/B 两组 + 判分）
+│  ├─ baseline.py      D8 基线评测（A/B 两组 + 判分）
+│  └─ extract.py       D10 抽取管线 v0.2（解析→检索→抽取→证据闸门→判分）
 ├─ eval/
 │  ├─ run_v01.json     D6 批量跑分结果
 │  ├─ questions_v0.csv D9 二十题测试集
-│  ├─ context/         扫描件的人工转录（B 组上下文）
+│  ├─ context/         扫描件的人工转录（B 组上下文 / 扫描件兜底）
 │  ├─ baseline_A.json  基线 A 逐题结果
 │  ├─ baseline_B.json  基线 B 逐题结果
+│  ├─ run_v02.json     D10 正式结果（逐题值/证据/页码/闸门）
+│  ├─ run_v02_summary.md   D10 自动生成的指标表
+│  ├─ run_v02_rep2/3.json  D10 重跑波动（Q08 极性翻转）
+│  ├─ run_v02_no_transcript.json  关掉扫描件兜底的对照
 │  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
 ├─ tests/prompts.txt   10 句设备领域测试题
 ├─ data/
 │  ├─ README.md        数据目录规则
 │  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
 ├─ tools/              样例文档生成脚本
-├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡…）
+├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明…）
 ├─ logs/               运行日志（不进仓库）
 ├─ requirements.txt    依赖清单
 ├─ .env.example        Key 配置模板
@@ -214,7 +248,7 @@ AIproject/
 └─ prompt_log.md       AI 使用记录（全程 ≥30 条）
 ```
 
-## 10. 设计要点
+## 11. 设计要点
 
 **为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
 
@@ -228,7 +262,7 @@ AIproject/
 **为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
 时间、耗时、尝试次数、错误原因，而不是回忆。
 
-## 11. 常见问题
+## 12. 常见问题
 
 | 现象 | 原因与处理 |
 |---|---|
@@ -239,7 +273,7 @@ AIproject/
 | `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
 | 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
 
-## 12. 安全约定
+## 13. 安全约定
 
 - API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
 - `data/` 下的真实文档不进公网仓库
