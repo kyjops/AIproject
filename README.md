@@ -142,18 +142,48 @@ python src/call_llm.py --batch tests/prompts.txt --out eval/run_v01.json
 }
 ```
 
-## 7. 目录结构
+## 7. D7 人工标注表与校验
+
+`eval/gold/` 是后续所有指标的**评分基准**：3 份文档 × 6 个字段的标准答案，每行都带原文出处。
+
+```bash
+python src/check_gold.py --source-dir data/raw
+```
+
+脚本会检查六件事，任一不满足就 FAIL：字段是否齐全、`page` 是否正整数、`value` 能否在 `evidence` 里找到、
+`evidence` 是否真出现在原文该页、有无重复行、每份文档有效行与拒答行够不够。
+
+当前结果：
+
+| 文档 | 有效标注 | 拒答 |
+|---|---|---|
+| `doc1_scan.pdf`（扫描件，无文字层） | 6 | 1 |
+| `doc2_text.pdf`（文本版） | 7 | 1 |
+| `doc3_docx.docx`（Word 表格） | 7 | 1 |
+
+标注口径（字段定义、7 条规则、为什么 `value` 不写 `±15%`）见 `eval/gold/README.md`。
+`doc1_scan.pdf` 无文字层，脚本只能给 WARN，那 6 行需人工对着图核对。
+
+## 8. 目录结构
 
 ```
 AIproject/
-├─ src/call_llm.py     大模型调用的唯一出口
-├─ eval/               跑分结果、题库（run_v01.json 等）
+├─ src/
+│  ├─ call_llm.py      大模型调用的唯一出口
+│  └─ check_gold.py    D7 标注表校验脚本
+├─ eval/
+│  ├─ run_v01.json     D6 批量跑分结果
+│  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
 ├─ tests/prompts.txt   10 句设备领域测试题
-├─ data/               真实文档（不进公网，仅保留 README）
+├─ data/
+│  ├─ README.md        数据目录规则
+│  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
+├─ tools/              样例文档生成脚本
 ├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡…）
 ├─ logs/               运行日志（不进仓库）
 ├─ requirements.txt    依赖清单
 ├─ .env.example        Key 配置模板
+├─ .gitattributes      二进制文件不做换行转换
 └─ prompt_log.md       AI 使用记录（全程 ≥30 条）
 ```
 
