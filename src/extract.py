@@ -300,6 +300,57 @@ def anchor_page(evidence: str, pages: dict[int, str], chosen: list[int], reporte
 
 
 # ---------------------------------------------------------------- 单题
+def extract_answer(question: str, doc_id: str, pages: dict[int, str], chosen: list[int],
+                   cfg: dict, client) -> dict:
+    """对已选定的页做一次严格 JSON 抽取 + 闸门，返回结构化结果。
+
+    D10 的 extract_one 和 D11 的 agent `extract` 工具都走这一个函数 ——
+    两处如果各写一份提示词，迟早会分叉，v0.2 与 v1 的数字就没法比。
+    """
+    out = {
+        "gate": "no_pages", "note": "无可用页面", "evidence_ok": False, "page": None,
+        "value": "", "unit": "", "evidence": "", "found": None, "reported": None,
+        "raw": "", "latency_s": 0.0, "attempts": 0, "error": "", "context_chars": 0,
+    }
+    if not chosen:
+        return out
+
+    context = build_context(pages, chosen)
+    out["context_chars"] = len(context)
+    user = (
+        f"下面是 {doc_id} 的部分页面：\n\n{context}\n\n"
+        f"问题：{question}\n\n"
+        "只依据以上页面抽取，页面里没有就 found=false。只输出 JSON。"
+    )
+
+    text, latency, attempts, err = base.call_once(client, cfg, SYSTEM, user)
+    out.update(latency_s=round(latency, 2), attempts=attempts, raw=text[:800], error=err)
+
+    if not text:
+        out.update(gate="api_error", note=err[:200])
+        return out
+
+    try:
+        obj = json.loads(call_llm.clean_json_text(text))
+        if not isinstance(obj, dict):
+            raise ValueError("顶层不是对象")
+    except Exception as exc:  # noqa: BLE001
+        out.update(gate="parse_error", note=f"{type(exc).__name__}: {exc}")
+        return out
+
+    found = bool(obj.get("found"))
+    value = str(obj.get("value") or "").strip()
+    evidence = str(obj.get("evidence") or "").strip()
+    reported = obj.get("page")
+    out.update(found=found, value=value, unit=str(obj.get("unit") or "").strip(),
+               evidence=evidence, reported=reported)
+
+    gate = apply_gates(found, value, evidence, reported, pages, chosen)
+    out.update(gate=gate["gate"], note=gate["note"],
+               evidence_ok=gate["evidence_ok"], page=gate["page"])
+    return out
+
+
 def extract_one(q: dict, corpus: dict, cfg: dict, client, top_k: int = TOP_K) -> dict:
     doc_id = q["doc_id"]
     doc = corpus.get(doc_id, {})
@@ -347,43 +398,18 @@ def extract_one(q: dict, corpus: dict, cfg: dict, client, top_k: int = TOP_K) ->
         finish_verdict(row)
         return row
 
-    context = build_context(pages, chosen)
-    row["context_chars"] = len(context)
-    user = (
-        f"下面是 {doc_id} 的部分页面：\n\n{context}\n\n"
-        f"问题：{q['question']}\n\n"
-        "只依据以上页面抽取，页面里没有就 found=false。只输出 JSON。"
+    res = extract_answer(q["question"], doc_id, pages, chosen, cfg, client)
+    row.update(
+        context_chars=res["context_chars"], pred_answer=res["value"], pred_unit=res["unit"],
+        pred_found=res["found"], pred_page_reported=res["reported"], evidence=res["evidence"],
+        evidence_ok=res["evidence_ok"], gate=res["gate"], gate_note=res["note"],
+        pred_page=res["page"], latency_s=res["latency_s"], attempts=res["attempts"],
+        raw=res["raw"],
     )
 
-    text, latency, attempts, err = base.call_once(client, cfg, SYSTEM, user)
-    row.update(latency_s=round(latency, 2), attempts=attempts, raw=text[:800])
-
-    # 闸门 9：接口挂了
-    if not text:
-        row.update(gate="api_error", gate_note=err[:200], pred_answer="", verdict="error",
-                   verdict_note=err[:200], page_verdict="error")
+    if res["gate"] in ("api_error", "parse_error"):
+        row.update(pred_answer="", verdict="error", verdict_note=res["note"], page_verdict="error")
         return row
-
-    try:
-        obj = json.loads(call_llm.clean_json_text(text))
-        if not isinstance(obj, dict):
-            raise ValueError("顶层不是对象")
-    except Exception as exc:  # noqa: BLE001
-        row.update(gate="parse_error", gate_note=f"{type(exc).__name__}: {exc}",
-                   pred_answer="", verdict="error", verdict_note="模型输出不是合法 JSON",
-                   page_verdict="error")
-        return row
-
-    found = bool(obj.get("found"))
-    value = str(obj.get("value") or "").strip()
-    evidence = str(obj.get("evidence") or "").strip()
-    reported = obj.get("page")
-    row.update(pred_answer=value, pred_unit=str(obj.get("unit") or "").strip(),
-               evidence=evidence, pred_found=found, pred_page_reported=reported)
-
-    gate = apply_gates(found, value, evidence, reported, pages, chosen)
-    row.update(gate=gate["gate"], gate_note=gate["note"],
-               evidence_ok=gate["evidence_ok"], pred_page=gate["page"])
     if row["gate"] != "ok":
         row["pred_page"] = None
         row["pred_answer"] = REFUSAL_TEXT
@@ -667,6 +693,10 @@ def main(argv=None) -> int:
     questions = load_questions()
     if args.limit:
         questions = questions[: args.limit]
+        if out_path == OUT_PATH:
+            # 调试只跑几题，不能把正式结果覆盖成 3 题
+            out_path = ROOT / "eval" / "run_v02_debug.json"
+            print(f"注意：--limit 是调试模式，结果改写到 {out_path.name}，不动正式文件")
 
     if args.rejudge:
         data = json.loads(out_path.read_text(encoding="utf-8"))
