@@ -90,13 +90,15 @@ lines, no external assets). Say the word if you'd rather have the file uploaded.
 
 ### Expected behavior
 
-Each line in its drawing order — `Zero`, `CCW90`, `CW90` — i.e. the direction is decided per line,
+`CCW90` — the characters **inside** the +90° line in writing order (bottom→top along that line).
+I'm not arguing about which of the four lines should come first on the page; the defect is that the
+characters within one line come out backwards. Fixing it means deciding the direction per line,
 since one page can legitimately contain both +90° and −90° text.
 
 ### Actual behavior
 
-`CCW90` comes out as `09WCC`. Passing `char_dir_rotated="btt"` gives `CCW90` but turns `CW90`
-into `09WC`.
+`CCW90` comes out as `09WCC` — reversed. Passing `char_dir_rotated="btt"` gives `CCW90` but turns
+`CW90` into `09WC`. No single value is right for both lines.
 
 ### Related issues
 
