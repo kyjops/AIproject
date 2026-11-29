@@ -3,10 +3,10 @@
 从一批格式不统一的设备技术文档里抽取结构化参数（型号 / 参数名 / 数值 / 单位 / 是否有依据），
 并对没有原文依据的问题明确拒答，不编造。
 
-当前进度：**第 3 周（D11 Agent v1）已完成**
+当前进度：**第 3 周（D11–D13）已完成**
 - 第 1 周：目录骨架、`.gitignore`、`src/call_llm.py`（大模型调用的唯一出口：读 Key / 超时重试 / 写日志 / 强制 JSON）
 - 第 2 周：`eval/gold/` 人工标注 + 校验脚本、`eval/questions_v0.csv` 20 题题库、`src/baseline.py` 基线 A/B、`src/extract.py` 抽取管线 v0.2
-- 第 3 周：`src/agent.py` 工具循环（≤5 轮、每轮日志、出处锚定）、`src/check.py` 三条自动检查
+- 第 3 周：`src/agent.py` 工具循环（≤5 轮、每轮日志、出处锚定）、`src/check.py` 三条自动检查、`docs/07_前后对照.md`（含单变量消融）、`docs/08_失败案例集.md`（21 条 / 四类）
 
 ---
 
@@ -245,7 +245,26 @@ python src/check.py eval/run_v1.json                  # 三条自动检查
 
 细节、Q13 的完整 trace、`check.py` 坏样本验证见 `docs/D11_Agent_v1.md`。
 
-## 11. 目录结构
+## 11. D12 前后对照 / D13 失败案例
+
+两份文档：
+
+- `docs/07_前后对照.md`：v0.2 → v1 每个指标变化指向哪次改动
+- `docs/08_失败案例集.md`：21 条失败，四类（没检索到 5 / 检索到答错 8 / 格式错 6 / 编造 2）
+
+```bash
+python src/agent.py --ablate conclusion --out eval/run_v1_ablate_conclusion.json  # 单变量消融
+python src/agent.py --questions eval/probes_v1.csv --out eval/run_probe_v1.json    # 题库外探针 10 题
+python src/collect_failures.py --detail                                            # 从结果 JSON 筛失败候选
+```
+
+三条结论，看到 100% 时要一起说：
+
+1. **100% 不是提升。** +5.9pp 就是 Q08 一题，而 v0.2 三次跑是 94.1 / 94.1 / 100——v1 的 100 落在 v0.2 自己的波动区间里。
+2. **消融否掉了最直觉的解释。** 删掉「同时给出结论和数值」那条提示词（diff 只有 1 行），20 题仍然 100%。真正变的是「先读整页再整句作答」这个框架差异，样本 4 次，不够下结论。
+3. **题库外才有真失败。** 20 题 v1 全对，加 10 道探针立刻挖出 2 条：跨文档答案只回传 1 条出处（P03）、算术题只抄不算（P07）。0 失败是题库的属性，不是系统的属性。
+
+## 12. 目录结构
 
 ```
 AIproject/
@@ -255,7 +274,8 @@ AIproject/
 │  ├─ baseline.py      D8 基线评测（A/B 两组 + 判分）
 │  ├─ extract.py       D10 抽取管线 v0.2（解析→检索→抽取→证据闸门→判分）
 │  ├─ agent.py         D11 Agent v1（工具循环 ≤5 轮 + 出处锚定）
-│  └─ check.py         D11 三条自动检查（JSON 合法/字段齐/页码在范围）
+│  ├─ check.py         D11 三条自动检查（JSON 合法/字段齐/页码在范围）
+│  └─ collect_failures.py  D13 从结果 JSON 筛失败候选（只筛不分类）
 ├─ eval/
 │  ├─ run_v01.json     D6 批量跑分结果
 │  ├─ questions_v0.csv D9 二十题测试集
@@ -267,14 +287,19 @@ AIproject/
 │  ├─ run_v02_rep2/3.json  D10 重跑波动（Q08 极性翻转）
 │  ├─ run_v02_no_transcript.json  关掉扫描件兜底的对照
 │  ├─ run_v1.json      D11 20 题结果（含每轮 trace）
+│  ├─ run_v1_rep2.json     D11 重跑（看稳定性）
+│  ├─ run_v1_ablate_conclusion.json  D12 消融：删掉「同时给出结论和数值」
 │  ├─ run_agent_5q.json    D11 现场演示的 5 题
+│  ├─ probes_v1.csv    D13 题库外探针 10 题（不计入三指标）
+│  ├─ run_probe_v1.json    D13 探针结果
 │  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
 ├─ tests/prompts.txt   10 句设备领域测试题
 ├─ data/
 │  ├─ README.md        数据目录规则
 │  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
 ├─ tools/              样例文档生成脚本
-├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明、D11 Agent 说明…）
+├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明、
+│                      D11 Agent 说明、07_前后对照、08_失败案例集…）
 ├─ logs/               运行日志（不进仓库）
 ├─ requirements.txt    依赖清单
 ├─ .env.example        Key 配置模板
@@ -282,7 +307,7 @@ AIproject/
 └─ prompt_log.md       AI 使用记录（全程 ≥30 条）
 ```
 
-## 12. 设计要点
+## 13. 设计要点
 
 **为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
 
@@ -296,7 +321,7 @@ AIproject/
 **为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
 时间、耗时、尝试次数、错误原因，而不是回忆。
 
-## 13. 常见问题
+## 14. 常见问题
 
 | 现象 | 原因与处理 |
 |---|---|
@@ -307,7 +332,7 @@ AIproject/
 | `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
 | 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
 
-## 14. 安全约定
+## 15. 安全约定
 
 - API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
 - `data/` 下的真实文档不进公网仓库
