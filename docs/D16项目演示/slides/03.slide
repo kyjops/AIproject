@@ -73,6 +73,8 @@
             <Box style={{ background: '#FFFFFF', borderRadius: 6, border: '1px solid #D9534F', padding: 16 }}>
                 <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#D9534F', marginBottom: 6 }}>卡住的话</Text>
                 <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.5 }}>
+                    PowerShell 不认 ^ 续行，把 ①② 接成一行再跑。
+                    <br />
                     先跑 ③ 确认循环本身没问题，再查 .env 里的 Key 与网络代理。
                     <br />
                     要验第二页，结尾加 --qids Q25。
