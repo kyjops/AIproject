@@ -169,12 +169,16 @@ CW90     -90 deg (clockwise)          CW90       09WC
 
 ## 五、提交步骤（大约 2 分钟）
 
+正文已单独抽成一个干净文件 **`docs/D4_issue_body.md`**（只有正文，没有外层围栏和本文件的说明），打开它 `Ctrl+A` / `Ctrl+C` 全选复制即可，不用再手动挑范围。
+
 1. 打开 https://github.com/jsvine/pdfplumber/issues/new/choose → 选 **Bug report**
 2. 标题：复制第二节那一行
-3. 正文：复制第三节**代码块内部**的全部内容（从 `### Describe the bug` 到最后一行的 `instead.`），粘进去
+3. 正文：打开 `docs/D4_issue_body.md`，全选复制，粘到正文框（第一行应是 `### Describe the bug`，最后一行应是 `instead.`）
 4. 右侧 **Labels** 选 `bug`
 5. 点 **Submit new issue**
 6. 把浏览器地址栏的 URL 填到这里 → **链接：`（待提交后回填）`**
+
+> 为什么不在自己仓库提：D4 的两项要求「先搜后提」和「维护者能看懂、能复现」都指向第三方维护者，提给自己等于自问自答。自己仓库的 issue 可以另提一条记 T1–T6 待办，但那只能补门检 1 ④ 的字面，不能替代 D4。
 
 > 若 GitHub 提示「A issue with this title already exists」，说明撞了别人的标题，在标题后面加个 `(minimal repro)` 再提交。
 
