@@ -18,6 +18,18 @@ clockwise-rotated text.
 Why it matters to me: I extract parameters from device manuals and match the answer against the
 page text verbatim, so a reversed string never matches anything.
 
+### Have you tried repairing the PDF?
+
+Not a damaged file — the script below writes it from scratch, and `page.chars` already comes out in
+content-stream order, so parsing is working; only line assembly goes wrong. I did try `repair=True`
+and it needs Ghostscript, which this machine doesn't have:
+
+```text
+Exception: Cannot find Ghostscript, which is required for repairs.
+```
+
+Happy to run that path if you want it checked.
+
 ### Environment
 
 - pdfplumber version: 0.11.11
@@ -70,6 +82,11 @@ btt     : 'Zero\nCCW90\n081pilF\n09WC'
 ```
 
 (180° has no single "correct" order, so I don't count it either way.)
+
+### PDF file
+
+There isn't one to attach: the script above writes `repro.pdf` itself (one page, four Helvetica
+lines, no external assets). Say the word if you'd rather have the file uploaded.
 
 ### Expected behavior
 
