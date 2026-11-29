@@ -317,7 +317,8 @@ AIproject/
 ├─ docs/                 交付物文档（见下）
 ├─ tools/
 │  ├─ make_sample_docs.py   重新生成样例文档
-│  └─ build_testset_v1.py   D15 生成 30 题题库
+│  ├─ build_testset_v1.py   D15 生成 30 题题库
+│  └─ repro_upstream_pdfplumber_rotated.py  D4 给 pdfplumber 提 issue 的最小复现（不属管线）
 ├─ logs/                 运行日志（不进仓库）
 ├─ requirements.txt      直接依赖（锁版本）
 ├─ requirements.lock.txt 完整环境快照
@@ -339,6 +340,7 @@ AIproject/
 | `docs/09_换机实测卡点.md` | 干净环境实测记录 |
 | `docs/10_评测报告.md` | 30 题：基线 / 现在 / 变化 / 口径 + 价值账 + 新题为何没压出失败 |
 | `docs/D16_复盘.md` | 一页复盘：三件白做 / 三件最值，每条带证据；含未交的 10 页演示说明 |
+| `docs/D4_issue草稿.md` | 先搜后提的搜索记录 + 可直接提交的 issue 正文 + 维护者回复记录 |
 | `eval/gold/README.md` | 标注口径（6 字段定义、7 条规则） |
 
 ## 常见问题

@@ -29,6 +29,10 @@ eval/run_v1_demo.json
 eval/run_v02_debug.json
 eval/_bad_sample.json
 
+# D4 复现脚本生成的临时 PDF
+repro_rotated.pdf
+repro.pdf
+
 # 编辑器与系统杂项
 .vscode/
 .idea/
