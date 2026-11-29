@@ -80,10 +80,22 @@ SYSTEM = """你是设备资料问答 Agent。你只能依据工具返回的原�
 - 最多 5 轮，第 5 轮必须收口（answer 或 refuse），否则系统按「未找到」处理。
 - 同一个工具同样的参数不要重复调用，结果不会变。
 - 已经 read 或 extract 拿到值时直接 answer，不要为了「再确认一下」重复检索。
-- 问句里问了两个东西（如「可以吗 + 范围是多少」），value 要同时给出结论和数值。
-- 数值照抄原文写法（含单位），不要换算、不要四舍五入。
+__CONCLUSION_RULE__- 数值照抄原文写法（含单位），不要换算、不要四舍五入。
 - 不确定参数名时先 search，不要直接猜页码。
 - 只输出 JSON，不要输出解释文字。"""
+
+# 单独拎出来，是为了 D12 做单变量消融：只删这一条，其余提示词一字不动
+CONCLUSION_RULE = "- 问句里问了两个东西（如「可以吗 + 范围是多少」），value 要同时给出结论和数值。\n"
+
+
+def system_prompt(ablate: str = "") -> str:
+    """按消融开关渲染系统提示词。ablate 为空时就是 v1 的原文。"""
+    dropped = {s.strip() for s in ablate.split(",") if s.strip()}
+    rule = "" if "conclusion" in dropped else CONCLUSION_RULE
+    if "conclusion" in dropped:
+        logging.info("消融：已删除「同时给出结论和数值」这一条提示词")
+    return SYSTEM.replace("__CONCLUSION_RULE__", rule)
+
 
 REFUSAL_TEXT = "资料中未提及"
 
@@ -220,9 +232,9 @@ def parse_decision(text: str) -> tuple[dict | None, str]:
 
 
 def run_question(q: dict, corpus: dict, cfg: dict, client, max_rounds: int = MAX_ROUNDS,
-                 show_trace: bool = False) -> dict:
+                 show_trace: bool = False, system: str = "") -> dict:
     messages = [
-        {"role": "system", "content": SYSTEM},
+        {"role": "system", "content": system or system_prompt()},
         {"role": "user", "content": f"问题：{q['question']}\n\n先决定第一步做什么，只输出一个 JSON 动作。"},
     ]
     trace: list[dict] = []
@@ -524,8 +536,11 @@ def selftest() -> int:
 
 
 # ---------------------------------------------------------------- 主流程
-def load_questions() -> list[dict]:
-    with Q_PATH.open(encoding="utf-8-sig") as f:
+def load_questions(path: str = "") -> list[dict]:
+    p = Path(path) if path else Q_PATH
+    if not p.is_absolute():
+        p = ROOT / p
+    with p.open(encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
 
@@ -579,6 +594,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="", help="结果文件，默认 eval/run_v1.json")
     ap.add_argument("--show-trace", action="store_true", help="打印每一轮的决策")
     ap.add_argument("--selftest", action="store_true", help="用假模型测循环机制，不发请求")
+    ap.add_argument("--questions", default="", help="换一份题库 CSV（探针题用），默认 eval/questions_v0.csv")
+    ap.add_argument("--ablate", default="",
+                    help="消融开关，逗号分隔；conclusion = 删掉「同时给出结论和数值」那条提示词")
     args = ap.parse_args(argv)
 
     if args.selftest:
@@ -587,9 +605,10 @@ def main(argv=None) -> int:
     out_path = Path(args.out) if args.out else OUT_PATH
     if not out_path.is_absolute():
         out_path = ROOT / out_path
-    if (args.limit or args.qids) and out_path == OUT_PATH:
+    if (args.limit or args.qids or args.questions or args.ablate) and out_path == OUT_PATH:
         out_path = ROOT / "eval" / "run_v1_demo.json"
-        print(f"注意：只跑部分题目，结果改写到 {out_path.name}，不动正式结果")
+        print(f"注意：只跑部分题目或做过消融，结果改写到 {out_path.name}，不动正式结果")
+
 
     LOG_DIR.mkdir(exist_ok=True)
     handlers: list[logging.Handler] = [
@@ -605,7 +624,7 @@ def main(argv=None) -> int:
         logging.getLogger(noisy).propagate = False
 
     corpus, corpus_meta = extract.load_corpus(scan_fallback=True)
-    questions = load_questions()
+    questions = load_questions(args.questions)
     if args.qids:
         want = {s.strip().upper() for s in args.qids.split(",") if s.strip()}
         questions = [q for q in questions if q["qid"].upper() in want]
@@ -617,14 +636,17 @@ def main(argv=None) -> int:
 
     cfg = call_llm.load_config()
     client = call_llm.build_client(cfg)
-    print(f"题库 {len(questions)} 题 | 模型 {cfg['model']} | 轮数上限 {args.max_rounds}\n")
+    system = system_prompt(args.ablate)
+    ablate_note = args.ablate or "无"
+    print(f"题库 {len(questions)} 题 | 模型 {cfg['model']} | 轮数上限 {args.max_rounds}"
+          f" | 消融 {ablate_note}\n")
 
     results = []
     started = time.time()
     for i, q in enumerate(questions, 1):
         print(f"[{i:02d}/{len(questions)}] {q['qid']} {q['question'][:42]}")
         row = run_question(q, corpus, cfg, client, max_rounds=args.max_rounds,
-                           show_trace=args.show_trace)
+                           show_trace=args.show_trace, system=system)
         results.append(row)
         cite = (f"{row['citations'][0]['file']} p{row['citations'][0]['page']}"
                 if row["citations"] else "—")
@@ -641,6 +663,8 @@ def main(argv=None) -> int:
             "base_url": cfg["base_url"],
             "temperature": 0,
             "max_rounds": args.max_rounds,
+            "ablate": args.ablate or "无",
+            "questions_file": (args.questions or "eval/questions_v0.csv"),
             "n_questions": len(results),
             "n_answerable": len([r for r in results if r["answerable"] == "有答案"]),
             "n_refusable": len([r for r in results if r["answerable"] == "拒答"]),
