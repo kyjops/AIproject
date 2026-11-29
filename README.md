@@ -294,7 +294,8 @@ AIproject/
 │  ├─ check_gold.py      D7 标注表校验
 │  ├─ check_testset.py   D15 题库校验（证据位置 / 推导题豁免 / 每文档配额）
 │  ├─ analyze_testset.py D15 分层分析（可蒙题 / 依赖文档题 / 出处 / 成本）
-│  └─ collect_failures.py D13 从结果 JSON 筛失败候选（只筛不分类）
+│  ├─ collect_failures.py D13 从结果 JSON 筛失败候选（只筛不分类）
+│  └─ check_prompt_log.py D17 检查 prompt_log.md 是否 ≥30 条且四栏齐全
 ├─ eval/
 │  ├─ questions_v0.csv   20 题题库（D9，17 有答案 + 3 拒答）
 │  ├─ testset_v1.csv     30 题题库（D15，老 20 + 新 10，含 batch / derived）
