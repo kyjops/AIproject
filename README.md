@@ -3,9 +3,10 @@
 从一批格式不统一的设备技术文档里抽取结构化参数（型号 / 参数名 / 数值 / 单位 / 是否有依据），
 并对没有原文依据的问题明确拒答，不编造。
 
-当前进度：**第 2 周（D7–D10）已完成**
+当前进度：**第 3 周（D11 Agent v1）已完成**
 - 第 1 周：目录骨架、`.gitignore`、`src/call_llm.py`（大模型调用的唯一出口：读 Key / 超时重试 / 写日志 / 强制 JSON）
-- 第 2 周：`eval/gold/` 人工标注 + 校验脚本、`eval/questions_v0.csv` 20 题题库、`src/baseline.py` 基线 A/B、**`src/extract.py` 抽取管线 v0.2**
+- 第 2 周：`eval/gold/` 人工标注 + 校验脚本、`eval/questions_v0.csv` 20 题题库、`src/baseline.py` 基线 A/B、`src/extract.py` 抽取管线 v0.2
+- 第 3 周：`src/agent.py` 工具循环（≤5 轮、每轮日志、出处锚定）、`src/check.py` 三条自动检查
 
 ---
 
@@ -215,7 +216,36 @@ python src/extract.py --rejudge       # 不调接口，按当前规则重算
 
 数字、闸门命中、三次重跑与全部局限见 `docs/D10_抽取管线v0.2.md`；逐题原始输出在 `eval/run_v02.json`。
 
-## 10. 目录结构
+## 10. D11 Agent v1（工具循环）
+
+和 D10 的区别不是「多写了个函数」，是**谁决定下一步**：D10 的流程写死在代码里，Agent 的流程写在模型每一轮的输出里。
+
+```bash
+python src/agent.py                                   # 20 题 → eval/run_v1.json
+python src/agent.py --qids Q03,Q08,Q11,Q13,Q18 --show-trace   # 现场演示 5 题，打印每轮决策
+python src/agent.py --selftest                        # 循环机制自测（假模型，不发请求）
+python src/check.py eval/run_v1.json                  # 三条自动检查
+```
+
+四个工具：`list_docs`（有哪些文档）、`search`（跨文档页级检索）、`read`（整页原文）、`extract`（调 D10 的抽取 + 证据闸门）。六个动作：上面四个 + `answer` / `refuse`。每轮一个 JSON，最多 5 轮。
+
+出处回传的做法：模型在 `answer` 里报的页码只当参考，**结果里写的是证据锚定出来的页**；锚不上就不收口，把原因回给模型让它重查——这是循环真正有用的地方。
+
+| 指标 | 基线 A | 基线 B | v0.2 | **v1** |
+|---|---|---|---|---|
+| 值准确率 | 29.4% | 94.1% | 94.1% | **100%（17/17）** |
+| 出处正确率 | 0.0% | 100.0% | 100.0% | **100%（17/17）** |
+| 拒答正确率 | 33.3% | 100.0% | 100.0% | **100%（3/3）** |
+
+三条必须一起说的：
+
+1. **100% 不是抽取变强了**：`extract` 工具就是 D10 那条管线。增量在路由（自己认文档）、多轮纠错（出处错了能重来）、以及答案是一句完整的话。
+2. **答案变长本身占便宜**：19.8 字 vs v0.2 的 10.1 字。Q08 在 v0.2 里输出 `不可以，-40℃ ～ 85℃` 被判错，在 v1 里输出 `可以。-40℃ 在存储温度范围内……` 被判对——证据两边都对，差别在有没有把结论说出来。
+3. **代价是 7.4 倍输入**：单题累计 6,772 字符 vs v0.2 的 915。每轮都重发全部历史。
+
+细节、Q13 的完整 trace、`check.py` 坏样本验证见 `docs/D11_Agent_v1.md`。
+
+## 11. 目录结构
 
 ```
 AIproject/
@@ -223,7 +253,9 @@ AIproject/
 │  ├─ call_llm.py      大模型调用的唯一出口
 │  ├─ check_gold.py    D7 标注表校验脚本
 │  ├─ baseline.py      D8 基线评测（A/B 两组 + 判分）
-│  └─ extract.py       D10 抽取管线 v0.2（解析→检索→抽取→证据闸门→判分）
+│  ├─ extract.py       D10 抽取管线 v0.2（解析→检索→抽取→证据闸门→判分）
+│  ├─ agent.py         D11 Agent v1（工具循环 ≤5 轮 + 出处锚定）
+│  └─ check.py         D11 三条自动检查（JSON 合法/字段齐/页码在范围）
 ├─ eval/
 │  ├─ run_v01.json     D6 批量跑分结果
 │  ├─ questions_v0.csv D9 二十题测试集
@@ -234,13 +266,15 @@ AIproject/
 │  ├─ run_v02_summary.md   D10 自动生成的指标表
 │  ├─ run_v02_rep2/3.json  D10 重跑波动（Q08 极性翻转）
 │  ├─ run_v02_no_transcript.json  关掉扫描件兜底的对照
+│  ├─ run_v1.json      D11 20 题结果（含每轮 trace）
+│  ├─ run_agent_5q.json    D11 现场演示的 5 题
 │  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
 ├─ tests/prompts.txt   10 句设备领域测试题
 ├─ data/
 │  ├─ README.md        数据目录规则
 │  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
 ├─ tools/              样例文档生成脚本
-├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明…）
+├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明、D11 Agent 说明…）
 ├─ logs/               运行日志（不进仓库）
 ├─ requirements.txt    依赖清单
 ├─ .env.example        Key 配置模板
@@ -248,7 +282,7 @@ AIproject/
 └─ prompt_log.md       AI 使用记录（全程 ≥30 条）
 ```
 
-## 11. 设计要点
+## 12. 设计要点
 
 **为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
 
@@ -262,7 +296,7 @@ AIproject/
 **为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
 时间、耗时、尝试次数、错误原因，而不是回忆。
 
-## 12. 常见问题
+## 13. 常见问题
 
 | 现象 | 原因与处理 |
 |---|---|
@@ -273,7 +307,7 @@ AIproject/
 | `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
 | 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
 
-## 13. 安全约定
+## 14. 安全约定
 
 - API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
 - `data/` 下的真实文档不进公网仓库
