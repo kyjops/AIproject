@@ -38,3 +38,6 @@ repro.pdf
 .idea/
 .DS_Store
 Thumbs.db
+
+# PPT 生成过程的临时日志
+.slidep/
