@@ -24,6 +24,11 @@ data/raw/*
 logs/*
 !logs/.gitkeep
 
+# 调试/演示跑出来的临时结果 —— 正式结果（run_v1.json 等）要提交，这些不要
+eval/run_v1_demo.json
+eval/run_v02_debug.json
+eval/_bad_sample.json
+
 # 编辑器与系统杂项
 .vscode/
 .idea/

@@ -1,61 +1,89 @@
-# 设备资料回答问题小系统
+# 设备资料问答系统（doc-QA）
 
-从一批格式不统一的设备技术文档里抽取结构化参数（型号 / 参数名 / 数值 / 单位 / 是否有依据），
-并对没有原文依据的问题明确拒答，不编造。
+把一批格式不统一的设备技术文档（扫描 PDF / 文本 PDF / Word）变成**可核查的问答**：
+答案带原文出处（文件名 + 页码），原文没有依据就明确拒答，不编造。
 
-当前进度：**第 3 周（D11–D13）已完成**
-- 第 1 周：目录骨架、`.gitignore`、`src/call_llm.py`（大模型调用的唯一出口：读 Key / 超时重试 / 写日志 / 强制 JSON）
-- 第 2 周：`eval/gold/` 人工标注 + 校验脚本、`eval/questions_v0.csv` 20 题题库、`src/baseline.py` 基线 A/B、`src/extract.py` 抽取管线 v0.2
-- 第 3 周：`src/agent.py` 工具循环（≤5 轮、每轮日志、出处锚定）、`src/check.py` 三条自动检查、`docs/07_前后对照.md`（含单变量消融）、`docs/08_失败案例集.md`（21 条 / 四类）
+| 能做什么 | 做不到什么 |
+|---|---|
+| 从 1~2 页的设备说明书里抽参数，给出值 + 证据 + 页码 | 跨很多页的长手册（现在只在 3 份 1~2 页的样例上验过） |
+| 扫描件配人工转录后可用；不配就明确说"读不了" | 真正的 OCR（还没接） |
+| 自己判断该查哪份文档（4 个工具、最多 5 轮） | 算术题（问"相差多少"只会把两个值抄给你） |
+| 问文档里没有的参数时拒答，并说清查过哪些页 | 跨两份文档的问题只回传一条出处 |
+
+**验证环境**：Python 3.11.4 / Windows 11（2026-11-29）。macOS / Linux 未实测，见 `docs/09_换机实测卡点.md`。
 
 ---
 
-## 1. 环境要求
+## 五分钟跑通一道题
 
-- Python **3.10+**（本项目在 Python 3.12 / Windows 11 上验证通过）
-- 一个 OpenAI 兼容接口的 API Key（本项目默认用 DeepSeek）
-- 无需 GPU，无需本地模型
-
-## 2. 安装（三条命令）
+克隆下来照着敲，六步，一步不缺：
 
 ```bash
-git clone <你的仓库地址> AIproject
+# 1 装环境
+git clone https://github.com/kyjops/AIproject.git
 cd AIproject
 python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt   # macOS/Linux: .venv/bin/python
+
+# 2 配 Key
+copy .env.example .env        # macOS/Linux: cp .env.example .env
+#   然后用记事本打开 .env，把 sk-your-key-here 换成你的 Key
+
+# 3 数据已经在库里（data/raw 三份样例文档），这一步不用做
+
+# 4 跑单题
+.venv\Scripts\python.exe src/agent.py --qids Q01
+
+# 5 跑批量（20 题，约 1 分钟）
+.venv\Scripts\python.exe src/agent.py
+
+# 6 看结果
+type eval\run_v1_summary.md   # macOS/Linux: cat eval/run_v1_summary.md
 ```
 
-激活虚拟环境：
+**第 4 步的预期输出**（2026-11-29 实跑）：
+
+```
+[01/1] Q01 ABC-200 变频器的输入电压是多少？
+    → answer  correct        轮数 3 | 三相 380V AC ±15%，频率 50Hz / 60Hz | doc1_scan.pdf p1
+```
+
+`answer` 是收口方式，`correct` 是判分结果，`轮数 3` 是模型自己走了 3 步，最后那一段就是**出处**。
+
+> 没有 Key 也能验两步：`src/call_llm.py --selftest`（JSON 解析自检）和 `src/agent.py --selftest`（循环机制自检，用假模型），两者都不联网。
+
+---
+
+## 第 1 步 · 装环境
+
+要求：**Python 3.10+**（实测 3.11.4）、一个 OpenAI 兼容接口的 Key（默认 DeepSeek）、不需要 GPU。
 
 ```bash
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-
-# macOS / Linux
-source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt        # Windows
+.venv/bin/python -m pip install -r requirements.txt                # macOS / Linux
 ```
 
-> 如果 PowerShell 报「无法加载文件 ...Activate.ps1，因为在此系统上禁止运行脚本」，先执行一次
-> `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`（只对当前窗口生效，不改系统设置）。
-> 或者跳过激活，后面所有命令用 `.venv\Scripts\python.exe` 代替 `python`。
+也可以先激活虚拟环境（`Activate.ps1` / `source .venv/bin/activate`），后面就能直接写 `python`。
+PowerShell 若报「禁止运行脚本」，执行一次 `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`（只对当前窗口生效）。
 
-安装依赖：
+依赖分两档：
+
+| 文件 | 装什么 | 什么时候用 |
+|---|---|---|
+| `requirements.txt` | 6 个直接依赖，全部 `==` 锁版本 | 日常 |
+| `requirements.lock.txt` | `pip freeze` 全量快照（含传递依赖） | 要跟我的数字逐位对齐时 |
+
+## 第 2 步 · 配 Key
+
+`.env` 里有密钥，**不在仓库里**，克隆下来必须自己建：
 
 ```bash
-pip install -r requirements.txt
+copy .env.example .env        # Windows
+cp .env.example .env          # macOS / Linux
 ```
 
-## 3. 配置 Key（必须做，否则跑不了）
-
-`.env` 里有密钥，**不在仓库里**，所以克隆下来必须自己建一个：
-
-```bash
-# Windows
-copy .env.example .env
-# macOS / Linux
-cp .env.example .env
-```
-
-然后编辑 `.env`，把 `sk-your-key-here` 换成你自己的 Key：
+编辑 `.env`：
 
 ```ini
 DEEPSEEK_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
@@ -65,275 +93,229 @@ LLM_TIMEOUT=30
 LLM_MAX_RETRY=3
 ```
 
-- Key 不要加引号、不要留空格
-- `.env` 已被 `.gitignore` 忽略，**不要提交**
+- Key 不加引号、不留空格；`.env` 已被 `.gitignore` 忽略，**不要提交**
 - 换供应商（硅基流动、通义等）只改 `DEEPSEEK_BASE_URL` 和 `DEEPSEEK_MODEL`，代码不用动
+- 所有对模型的调用只走 `src/call_llm.py` 一个出口，Key 不会被别的脚本重复读
 
-## 4. 跑起来
+## 第 3 步 · 放数据
 
-### 4.1 离线自检（不联网、不花钱）
+仓库自带三份**自制样例文档**（不是任何厂商的正式手册，文件里也这么写），够跑通全部流程：
+
+| 文件 | 类型 | 页数 | 特点 |
+|---|---|---|---|
+| `data/raw/doc1_scan.pdf` | 扫描件（图片） | 1 | pdfplumber 抽出 **0 个字符**，靠人工转录 `eval/context/doc1_scan_p1.txt` 兜底 |
+| `data/raw/doc2_text.pdf` | 文本版 PDF | 2 | 有文字层，带页码标记 |
+| `data/raw/doc3_docx.docx` | Word | 1（约定） | 参数在表格里；docx 无分页，页码统一记 1 |
+
+**换成自己的文档**：
+
+1. 把 PDF / docx 放进 `data/raw/`
+2. 若是扫描件，按页人工转录成 `eval/context/<文档名>_p<页码>.txt`（格式照抄现有那份，第一行写 `# 人工转录：...`）
+3. 在 `eval/questions_v0.csv` 里加题：`qid,doc_id,page,parameter,question,gold_answer,evidence,answerable,difficulty,note`
+   - `doc_id` 用**不含扩展名**的文件名，如 `doc2_text`
+   - `answerable` 只能是 `有答案` 或 `拒答`
+4. 先验标注：`python src/check_gold.py --source-dir data/raw`
+
+> `data/*` 默认被 `.gitignore` 挡住，只有这三份样例和 `data/README.md` 例外。放自己的文档不会误提交。
+
+## 第 4 步 · 跑单题
+
+三个层级，按需要选：
 
 ```bash
-python src/call_llm.py --selftest
-```
-
-预期输出 `自检完成：5/5 通过`。它检查的是 JSON 清洗与解析逻辑：带 ```json 围栏、前后有废话、纯文本、空返回。
-
-### 4.2 单条调用
-
-```bash
+# 最底层：一次 LLM 调用（验证 Key 通不通）
 python src/call_llm.py "从这句话里提取设备型号：ABC-100 工作温度 -20~60℃"
+
+# 中间层：一条固定流水线，只抽值不算（D10）
+python src/extract.py --limit 3
+
+# 完整：Agent 自己决定查哪份文档、查几轮（D11）
+python src/agent.py --qids Q01                 # 跑 1 题
+python src/agent.py --qids Q03,Q08,Q13 --show-trace   # 跑 3 题并打印每一轮决策
 ```
 
-预期输出：
+`--show-trace` 打印的是模型的每一步，现场演示用它最直观：
 
-```json
-{
-  "device_model": "ABC-100",
-  "parameter": "工作温度",
-  "value": "-20~60",
-  "unit": "℃",
-  "found": true
-}
+```
+r1 list_docs({}) → {"docs": [...三份文档...]}
+r2 search({"query": "输入电压"}) → {"hits": [{"doc_id": "doc1_scan", "page": 1, "score": 11.2, ...}]}
+r3 read({"doc_id": "doc1_scan", "page": 1}) → {"page": 1, "text": "ABC-200 通用变频器 使用说明书..."}
+→ answer  correct  轮数 3 | 三相 380V AC ±15%... | doc1_scan.pdf p1
 ```
 
-### 4.3 批量跑 + 出评测文件
+> 只跑部分题时结果写到 `eval/run_v1_demo.json`，**不会覆盖** `eval/run_v1.json` 里的正式数字。
+
+## 第 5 步 · 跑批量
 
 ```bash
-python src/call_llm.py --batch tests/prompts.txt --out eval/run_v01.json
+python src/agent.py                      # 20 题 → eval/run_v1.json + run_v1_summary.md（约 1 分钟）
+python src/extract.py                    # 20 题走固定流水线 → eval/run_v02.json
+python src/baseline.py --mode all        # 基线 A/B 两组 → baseline_A.json / baseline_B.json
+python src/check_gold.py --source-dir data/raw   # 校验人工标注表
 ```
 
-预期输出末尾两行：
+每个脚本都能单独跑，互不依赖；**只有 `src/agent.py` 无参数运行会覆盖正式结果**，其余都有各自的输出文件。
 
-```
-结果已写入: eval/run_v01.json
-解析成功 10/10 (100%)
-```
+## 第 6 步 · 看结果
 
-## 5. 输出字段定义
+三个地方，按「想确认什么」选：
 
-| 字段 | 类型 | 含义 |
-|---|---|---|
-| `device_model` | string | 设备型号，原文没提到则为空 |
-| `parameter` | string | 参数名，如 工作温度 / 额定电压 / 防护等级 |
-| `value` | string | 数值或范围，保持原文写法（如 `-20~60`） |
-| `unit` | string | 单位，如 `℃` / `V` / `IP65` |
-| `found` | bool | 原文是否有依据。**`false` 表示拒答，不是失败** |
+**① 想一眼看数字** → `eval/run_v1_summary.md`（自动生成，与 JSON 同源）
 
-`found=false` 是拒答机制的判定依据：文档里没有的信息一律留空并置 `false`，不允许编造。
-
-## 6. 实测数字（可复现）
-
-| 指标 | 结果 | 日期 | 怎么复算 |
-|---|---|---|---|
-| 解析成功率（10 句） | **10/10（100%）** | 2026-11-28 | 跑 4.3，看 `eval/run_v01.json` 的 `meta.parse_rate` |
-
-> 口径说明：这里测的是**能否解析出合法 JSON**（格式层面），不是**抽出来的值对不对**（内容层面）。
-> 后者要等 D7 定完 6 个字段、人工标注标准答案后才能测，见第 2 周。
-
-`eval/run_v01.json` 的 `meta` 段：
-
-```json
-{
-  "model": "deepseek-chat",
-  "total": 10,
-  "parsed_ok": 10,
-  "parse_rate": 100.0,
-  "generated_at": "2026-11-28 21:16:11"
-}
+```markdown
+| 指标 | 基线 A | 基线 B | v0.2 管线 | **Agent v1** |
+| 值准确率 | 29.4% | 94.1% | 94.1% | **100.0%**（17/17） |
+| 出处正确率 | 0.0% | 100.0% | 100.0% | **100.0%**（17/17） |
+| 拒答正确率 | 33.3% | 100.0% | 100.0% | **100.0%**（3/3） |
 ```
 
-## 7. D7 人工标注表与校验
+**② 想追某一题** → `eval/run_v1.json` 的 `results[]`，每题这些字段：
 
-`eval/gold/` 是后续所有指标的**评分基准**：3 份文档 × 6 个字段的标准答案，每行都带原文出处。
+| 字段 | 含义 |
+|---|---|
+| `answer` | 最终答案（拒答时为 `资料中未提及`） |
+| `citations` | 出处列表：`doc_id` / `file` / `page` / `page_claimed`（模型自报）/ `evidence`（原文逐字） |
+| `rounds` | 用了几轮（上限 5） |
+| `tools_used` | 依次调了哪些工具 |
+| `terminal` | `answer` 或 `refuse` |
+| `verdict` | 判分：`correct` / `wrong` / `partial` / `over_refusal` / `hallucination` |
+| `trace` | 每一轮的完整决策与工具返回（调试就看这个） |
+
+**③ 想确认结果没坏** → 三条自动检查
 
 ```bash
-python src/check_gold.py --source-dir data/raw
+python src/check.py eval/run_v1.json
 ```
 
-脚本会检查六件事，任一不满足就 FAIL：字段是否齐全、`page` 是否正整数、`value` 能否在 `evidence` 里找到、
-`evidence` 是否真出现在原文该页、有无重复行、每份文档有效行与拒答行够不够。
-
-当前结果：
-
-| 文档 | 有效标注 | 拒答 |
-|---|---|---|
-| `doc1_scan.pdf`（扫描件，无文字层） | 6 | 1 |
-| `doc2_text.pdf`（文本版） | 7 | 1 |
-| `doc3_docx.docx`（Word 表格） | 7 | 1 |
-
-标注口径（字段定义、7 条规则、为什么 `value` 不写 `±15%`）见 `eval/gold/README.md`。
-`doc1_scan.pdf` 无文字层，脚本只能给 WARN，那 6 行需人工对着图核对。
-
-## 8. D8 基线评测
-
-题库 `eval/questions_v0.csv`（20 题：17 有道答案 + 3 道文档里没有），两组跑法对比：
-
-```bash
-python src/baseline.py --mode A        # 裸问，不给文档
-python src/baseline.py --mode B        # 给该文档全文 + 问题
-python src/baseline.py --mode all      # 两组一起跑
-python src/baseline.py --mode all --rejudge   # 只按当前判分规则重算，不调接口
+```
+=== eval/run_v1.json   20 题 ===
+  [PASS] 1 JSON 合法
+  [PASS] 2 字段齐
+  [PASS] 3 页码在范围内
+结论：三条全过
 ```
 
-当前结果（`temperature=0`，判定口径见 `docs/D8_基线评测卡.md`）：
+第三条检查能抓真问题：模型说「见第 7 页」而文档只有 2 页，会当场 FAIL 并退出码 1。
 
-| 指标 | 基线 A（裸问） | 基线 B（给全文） |
-|---|---|---|
-| 值准确率 | 29.4%（5/17） | 94.1%（16/17） |
-| 出处正确率 | 0.0% | 100.0% |
-| 拒答正确率 | 33.3%（1/3） | 100.0%（3/3） |
-| 编造条数 | 2 | 0 |
+---
 
-B 组的 94.1% 是**上限参照**，不是 D10 要超过的目标——它的四个前提（页标记由人加、扫描件由人转录、文档仅 2 页、每题重发全文）在真实场景里都不成立。详见评测卡第 5 节。
+## 现在到底准不准（数字 + 怎么读）
 
-## 9. D10 抽取管线 v0.2
-
-一条命令跑完 20 题，每题输出「值 + 原文证据 + 页码」，**证据在原文里找不到就拒答**：
-
-```bash
-python src/extract.py                 # 正式跑，写 eval/run_v02.json
-python src/extract.py --limit 3       # 只跑前 3 题（调试）
-python src/extract.py --parse-only    # 只看文档解析，不发请求
-python src/extract.py --selftest      # 闸门自测，不发请求
-python src/extract.py --rejudge       # 不调接口，按当前规则重算
-```
-
-当前结果（判分函数直接复用 `src/baseline.py`，与 A/B 同一把尺子）：
-
-| 指标 | 基线 A | 基线 B | v0.2 |
-|---|---|---|---|
-| 值准确率 | 29.4% | 94.1% | **94.1%（16/17）** |
-| 出处正确率 | 0.0% | 100.0% | **100.0%（17/17）** |
-| 拒答正确率 | 33.3% | 100.0% | **100.0%（3/3）** |
-| 编造 | 2 条 | 0 条 | **0 条** |
-
-三件事必须一起说清楚：
-
-1. **94.1% 不是「超过基线」**，是和 B 组打平（差 0 题）。B 组的前提是本批文档只有 1~2 页、页标记由人加、扫描件由人转录；v0.2 去掉的是「整篇塞上下文」这个前提，不是数字。
-2. **唯一错的那题是判断题**（Q08「-40℃ 能存放吗」），值抄对了、证据引对了、结论答反了。同一提示词重跑 3 次得 94.1% / 94.1% / 100%——`temperature=0` 不等于确定性，数字应报区间。
-3. **没有 OCR 会掉到 64.7%**：`doc1_scan.pdf` 是扫描件，正式结果用了人工转录兜底；`--no-scan-fallback` 实测值是 64.7%（11/17），5 道题按 `no_pages` 拒答。
-
-数字、闸门命中、三次重跑与全部局限见 `docs/D10_抽取管线v0.2.md`；逐题原始输出在 `eval/run_v02.json`。
-
-## 10. D11 Agent v1（工具循环）
-
-和 D10 的区别不是「多写了个函数」，是**谁决定下一步**：D10 的流程写死在代码里，Agent 的流程写在模型每一轮的输出里。
-
-```bash
-python src/agent.py                                   # 20 题 → eval/run_v1.json
-python src/agent.py --qids Q03,Q08,Q11,Q13,Q18 --show-trace   # 现场演示 5 题，打印每轮决策
-python src/agent.py --selftest                        # 循环机制自测（假模型，不发请求）
-python src/check.py eval/run_v1.json                  # 三条自动检查
-```
-
-四个工具：`list_docs`（有哪些文档）、`search`（跨文档页级检索）、`read`（整页原文）、`extract`（调 D10 的抽取 + 证据闸门）。六个动作：上面四个 + `answer` / `refuse`。每轮一个 JSON，最多 5 轮。
-
-出处回传的做法：模型在 `answer` 里报的页码只当参考，**结果里写的是证据锚定出来的页**；锚不上就不收口，把原因回给模型让它重查——这是循环真正有用的地方。
-
-| 指标 | 基线 A | 基线 B | v0.2 | **v1** |
+| 指标 | 基线 A（裸问） | 基线 B（给全文） | v0.2 管线 | Agent v1 |
 |---|---|---|---|---|
-| 值准确率 | 29.4% | 94.1% | 94.1% | **100%（17/17）** |
-| 出处正确率 | 0.0% | 100.0% | 100.0% | **100%（17/17）** |
-| 拒答正确率 | 33.3% | 100.0% | 100.0% | **100%（3/3）** |
+| 值准确率 | 29.4%（5/17） | 94.1%（16/17） | 94.1%（16/17） | 100%（17/17） |
+| 出处正确率 | 0.0% | 100.0% | 100%（17/17） | 100%（17/17） |
+| 拒答正确率 | 33.3%（1/3） | 100.0% | 100%（3/3） | 100%（3/3） |
+| 编造 | 2 条 | 0 | 0 | 0 |
+| 过度拒答 | 3 条 | 0 | 0 | 0 |
+| 单题输入字符 | — | 全文 | 915 | 6,772（7.4×） |
+| 单题调用次数 | 1 | 1 | 1 | 3.5 |
 
-三条必须一起说的：
+**这三个数字要一起读，挑一个看就会读错：**
 
-1. **100% 不是抽取变强了**：`extract` 工具就是 D10 那条管线。增量在路由（自己认文档）、多轮纠错（出处错了能重来）、以及答案是一句完整的话。
-2. **答案变长本身占便宜**：19.8 字 vs v0.2 的 10.1 字。Q08 在 v0.2 里输出 `不可以，-40℃ ～ 85℃` 被判错，在 v1 里输出 `可以。-40℃ 在存储温度范围内……` 被判对——证据两边都对，差别在有没有把结论说出来。
-3. **代价是 7.4 倍输入**：单题累计 6,772 字符 vs v0.2 的 915。每轮都重发全部历史。
+1. **100% 不是「比 v0.2 强」。** 涨的 5.9pp 全部来自 Q08 一题（17 题里单题权重就是 5.9pp），而 v0.2 自己三次重跑是 94.1 / 94.1 / 100——v1 的 100 落在 v0.2 的波动区间里。严格说法是「与 v0.2 的最好一次持平」。详见 `docs/07_前后对照.md`。
+2. **出处 100% 没被考验过。** 题库 20 题全部落在第 1 页，一页文档没有猜错页码的空间；v0.2 和 v1 都**一次也没触发过**「证据锚定纠正」。真要有把握，得用答案在第 2 页之后的文档。
+3. **94.1% 和 100% 都是「扫描件有人工转录」前提下的数字。** 关掉兜底（`--no-scan-fallback`）实测掉到 64.7%，doc1 的 5 道题全按「文档不可读」拒答。报数字时必须同时报这个。
 
-细节、Q13 的完整 trace、`check.py` 坏样本验证见 `docs/D11_Agent_v1.md`。
+题库外还做过 10 道更难的探针（`eval/probes_v1.csv`），8 道有答案里对 7 道，暴露出「跨文档只回传一条出处」「算术题只抄不算」两个真问题——见 `docs/08_失败案例集.md`。
 
-## 11. D12 前后对照 / D13 失败案例
+## 已知限制
 
-两份文档：
+按「会不会咬到使用者」排序，前三条是必须知道的：
 
-- `docs/07_前后对照.md`：v0.2 → v1 每个指标变化指向哪次改动
-- `docs/08_失败案例集.md`：21 条失败，四类（没检索到 5 / 检索到答错 8 / 格式错 6 / 编造 2）
+| # | 限制 | 具体表现 | 绕过办法 |
+|---|---|---|---|
+| 1 | **没有 OCR** | 扫描件抽出 0 字符，只能靠人工转录兜底；不转录则该文档的题全按「不可读」拒答，实测 64.7% | 用 `data/raw` 里的文本版 PDF，或自己转录 `eval/context/*.txt` |
+| 2 | **题库太窄，指标虚高** | 20 题全部落在第 1 页；16 题的问句直接含文档里的参数名；文档只有 1~2 页 | 换自己的文档、换 5 页以上的手册再看一次，数字一定会掉 |
+| 3 | **出处机制没被验证** | 两次运行、17 题里 0 次触发锚定纠正，因为一页文档没得猜错 | 用答案在第 2 页之后的问题测 |
+| 4 | 算术题答不了 | 问「相差多少」，答案老实说「单位不同无法相减」 | 自己算，或后续加 `calc` 工具 |
+| 5 | 跨文档答案只回传一条出处 | 答案同时给两份文档的值，`citations` 只有一条，`check.py` 抓不到 | 逐条人工核对 `citations` |
+| 6 | 判断题靠框架运气 | Q08「-40℃ 能存放吗」在 v0.2 里 6 次错 5 次，v1 里 4 次全对，但原因是「先读整页再整句作答」，不是针对性修复 | 看到「能不能 / 是否」类问题，明确要求它把结论单独说出来 |
+| 7 | 成本 7.4 倍 | 每轮重发全部历史，单题 6,772 字符、3.5 次调用、约 3.5 秒 | 减少轮数（`--max-rounds 3`）或只跑必要题 |
+| 8 | 判分有单位盲区 | `numbers()` 只比数字不比单位，`7.5 kW` 会命中 gold 里的 `7.5A` | 关键题人工核对 `verdict` |
 
-```bash
-python src/agent.py --ablate conclusion --out eval/run_v1_ablate_conclusion.json  # 单变量消融
-python src/agent.py --questions eval/probes_v1.csv --out eval/run_probe_v1.json    # 题库外探针 10 题
-python src/collect_failures.py --detail                                            # 从结果 JSON 筛失败候选
-```
+每条限制的原始证据在 `docs/08_失败案例集.md`；未闭环的已转成 6 条待办（T1–T6）。
 
-三条结论，看到 100% 时要一起说：
+## 换一台机器怎么走
 
-1. **100% 不是提升。** +5.9pp 就是 Q08 一题，而 v0.2 三次跑是 94.1 / 94.1 / 100——v1 的 100 落在 v0.2 自己的波动区间里。
-2. **消融否掉了最直觉的解释。** 删掉「同时给出结论和数值」那条提示词（diff 只有 1 行），20 题仍然 100%。真正变的是「先读整页再整句作答」这个框架差异，样本 4 次，不够下结论。
-3. **题库外才有真失败。** 20 题 v1 全对，加 10 道探针立刻挖出 2 条：跨文档答案只回传 1 条出处（P03）、算术题只抄不算（P07）。0 失败是题库的属性，不是系统的属性。
+先在**空目录**克隆，按上面「五分钟」敲一遍。已知的三类翻车点：
 
-## 12. 目录结构
+1. **路径分隔符**：README 里 Windows 用 `\`、macOS/Linux 用 `/`；代码内全部 `pathlib`，不用手动改
+2. **换行符**：`.gitattributes` 已把 `*.pdf/*.docx/*.xlsx/*.png/*.jpg` 标成 binary，不会被 CRLF 破坏
+3. **Python 版本**：3.10 以下会因 `tuple[list[int], dict]` 这类类型标注报语法错
+
+实测记录（含我这次踩到的每一个坑）在 `docs/09_换机实测卡点.md`。
+
+## 目录结构
 
 ```
 AIproject/
 ├─ src/
-│  ├─ call_llm.py      大模型调用的唯一出口
-│  ├─ check_gold.py    D7 标注表校验脚本
-│  ├─ baseline.py      D8 基线评测（A/B 两组 + 判分）
-│  ├─ extract.py       D10 抽取管线 v0.2（解析→检索→抽取→证据闸门→判分）
-│  ├─ agent.py         D11 Agent v1（工具循环 ≤5 轮 + 出处锚定）
-│  ├─ check.py         D11 三条自动检查（JSON 合法/字段齐/页码在范围）
-│  └─ collect_failures.py  D13 从结果 JSON 筛失败候选（只筛不分类）
+│  ├─ call_llm.py        大模型调用的唯一出口（读 Key / 超时重试 / 强制 JSON / 日志）
+│  ├─ baseline.py        D8 基线 A/B + 判分函数（judge_value 被后面所有脚本复用）
+│  ├─ extract.py         D10 固定流水线 v0.2（解析→检索→抽取→证据闸门→判分）
+│  ├─ agent.py           D11 Agent v1（4 工具 + 6 动作 + 最多 5 轮 + 出处锚定）
+│  ├─ check.py           D11 三条自动检查（JSON 合法 / 字段齐 / 页码在范围）
+│  ├─ check_gold.py      D7 标注表校验
+│  └─ collect_failures.py D13 从结果 JSON 筛失败候选（只筛不分类）
 ├─ eval/
-│  ├─ run_v01.json     D6 批量跑分结果
-│  ├─ questions_v0.csv D9 二十题测试集
-│  ├─ context/         扫描件的人工转录（B 组上下文 / 扫描件兜底）
-│  ├─ baseline_A.json  基线 A 逐题结果
-│  ├─ baseline_B.json  基线 B 逐题结果
-│  ├─ run_v02.json     D10 正式结果（逐题值/证据/页码/闸门）
-│  ├─ run_v02_summary.md   D10 自动生成的指标表
-│  ├─ run_v02_rep2/3.json  D10 重跑波动（Q08 极性翻转）
-│  ├─ run_v02_no_transcript.json  关掉扫描件兜底的对照
-│  ├─ run_v1.json      D11 20 题结果（含每轮 trace）
-│  ├─ run_v1_rep2.json     D11 重跑（看稳定性）
-│  ├─ run_v1_ablate_conclusion.json  D12 消融：删掉「同时给出结论和数值」
-│  ├─ run_agent_5q.json    D11 现场演示的 5 题
-│  ├─ probes_v1.csv    D13 题库外探针 10 题（不计入三指标）
-│  ├─ run_probe_v1.json    D13 探针结果
-│  └─ gold/            D7 标准答案（D7_gold.csv + 标注规则）
-├─ tests/prompts.txt   10 句设备领域测试题
+│  ├─ questions_v0.csv   20 题题库（17 有答案 + 3 拒答）
+│  ├─ probes_v1.csv      题库外探针 10 题（不计入三指标）
+│  ├─ gold/              D7 人工标注（D7_gold.csv + 标注规则）
+│  ├─ context/           扫描件的人工转录（B 组上下文 / 扫描件兜底）
+│  ├─ run_v1.json        Agent v1 正式结果（含每轮 trace）
+│  ├─ run_v1_summary.md  Agent v1 指标表（自动生成）
+│  ├─ run_v02.json       D10 正式结果
+│  ├─ baseline_A/B.json  基线 A/B 逐题结果
+│  └─ run_v02_no_transcript.json  关掉扫描件兜底的对照（64.7%）
 ├─ data/
-│  ├─ README.md        数据目录规则
-│  └─ raw/             D7 用的三份自制样例文档（其余文件被 ignore）
-├─ tools/              样例文档生成脚本
-├─ docs/               交付物文档（D2 问题定义卡、D3 判读卡、D8 基线评测卡、D10 管线说明、
-│                      D11 Agent 说明、07_前后对照、08_失败案例集…）
-├─ logs/               运行日志（不进仓库）
-├─ requirements.txt    依赖清单
-├─ .env.example        Key 配置模板
-├─ .gitattributes      二进制文件不做换行转换
-└─ prompt_log.md       AI 使用记录（全程 ≥30 条）
+│  ├─ README.md          数据目录规则
+│  └─ raw/               三份自制样例文档
+├─ docs/                 交付物文档（见下）
+├─ tools/make_sample_docs.py  重新生成样例文档
+├─ logs/                 运行日志（不进仓库）
+├─ requirements.txt      直接依赖（锁版本）
+├─ requirements.lock.txt 完整环境快照
+├─ .env.example          Key 配置模板
+├─ .gitattributes        二进制文件不做换行转换
+└─ prompt_log.md         AI 使用记录
 ```
 
-## 13. 设计要点
+文档索引：
 
-**为什么 Key 从环境变量读？** 写死在代码里，一次 push 就泄露，泄露等于替别人付钱。
-
-**为什么区分可重试与不可重试错误？** 超时、限流（429）、服务端 5xx 值得重试，退避 1s→2s→4s；
-401（Key 错）、400（请求格式错）重试一百次也是失败，直接放弃并报原因，不浪费时间。
-
-**为什么要清洗模型输出？** 模型经常包 ```json 围栏、前面加「好的，以下是结果：」。
-`clean_json_text()` 去围栏并截取第一个 `{` 到最后一个 `}`，解析失败再让模型自我修复一次，
-仍失败就连原文一起记进结果文件（`ok=false`），不吞掉、不崩掉。
-
-**为什么每次都写日志？** 第 3 周要回答「指标为什么涨」，靠的是 `logs/call_llm.log` 里的
-时间、耗时、尝试次数、错误原因，而不是回忆。
-
-## 14. 常见问题
-
-| 现象 | 原因与处理 |
+| 文件 | 内容 |
 |---|---|
-| `未找到可用的 API Key` | 没建 `.env`，或 Key 还是占位符 `sk-your-key-here` |
-| `401 Authentication Fails` | Key 复制错了（多空格 / 少字符 / 已被删除），重新创建 |
-| `402 Insufficient Balance` | 账户余额不足，去控制台充值 |
-| `ModuleNotFoundError: No module named 'openai'` | 没装依赖，或没激活虚拟环境 |
-| `UnicodeDecodeError: 'gbk' codec can't decode` | Windows 下 pip 按 GBK 读文件，文件里不能有中文注释。本项目 `requirements.txt` 已全英文 |
-| 输出被截断 / 只返回半截 JSON | 调大 `.env` 里的 `LLM_TIMEOUT`，或减少单次输入长度 |
+| `docs/D8_基线评测卡.md` | 基线 A/B 的判定口径与结果 |
+| `docs/D10_抽取管线v0.2.md` | 六步流程、七条拒答闸门、三指标、局限 |
+| `docs/D11_Agent_v1.md` | 工具循环、Q13 五轮 trace、与 D10 的区别 |
+| `docs/07_前后对照.md` | v0.2 → v1 每个变化指向哪次改动（含消融实验） |
+| `docs/08_失败案例集.md` | 21 条失败，四类，每条含根因与防复发 |
+| `docs/09_换机实测卡点.md` | 干净环境实测记录 |
+| `eval/gold/README.md` | 标注口径（6 字段定义、7 条规则） |
 
-## 15. 安全约定
+## 常见问题
 
-- API Key 只存在于本地 `.env`，不进仓库、不外发、不共用
-- `data/` 下的真实文档不进公网仓库
-- 日志只记录问题与耗时，不记录 Key
+**Q：`pip install` 报 `UnicodeDecodeError: 'gbk' codec can't decode`**
+`requirements.txt` 里有中文注释，老版本 pip 在 Windows 上按 GBK 解码会崩。本项目已把注释改成英文并锁版本；若仍有问题，用 `pip install -r requirements.txt --encoding utf-8`。
+
+**Q：`git status` 里 `.venv/` 一直冒出来**
+`.gitignore` 里已有 `.venv/`。若仍出现，检查是不是在子目录里又建了一个虚拟环境。
+
+**Q：Publish 一直转圈 / `CONNECT tunnel failed, response 502`**
+本机若开了游戏加速器（会改 hosts），GitHub 的 TLS 会走到代理证书上。两个办法：关加速器；或 `git config --global http.sslBackend openssl` + 指定合并了本地根证书的 `http.sslCAInfo`。
+
+**Q：`python` 命令报找不到**
+虚拟环境没激活。直接写全路径：`.venv\Scripts\python.exe`（Windows）/ `.venv/bin/python`（macOS/Linux）。
+
+**Q：跑出来数字和 README 不一样**
+`temperature=0` 不等于确定性。同一提示词重跑，值准确率会在这几个点之间抖（实测 94.1 / 94.1 / 100）。差 1 题属于正常，差 3 题以上才说明环境或文档变了。
+
+**Q：为什么 `doc1_scan.pdf` 能答出来？**
+它是扫描件，抽出 0 字符。`src/extract.py` 的 `load_corpus` 发现 `needs_ocr` 时会去读 `eval/context/doc1_scan_p1.txt`（人工转录）。这正是「已知限制 1」，不是 OCR。
+
+## 安全约定
+
+- Key 只进 `.env`，`.env` 被 `.gitignore` 忽略；`.env.example` 里只有占位符
+- 真实设备文档不要提交到公开仓库（`data/*` 已默认忽略，仅三份自制样例例外）
+- 日志写 `logs/`，不进仓库
+- 所有回答必须带原文出处；找不到依据一律拒答，宁可说「资料中未提及」

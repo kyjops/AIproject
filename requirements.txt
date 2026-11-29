@@ -1,11 +1,16 @@
-# run: pip install -r requirements.txt
-openai>=1.30.0
-python-dotenv>=1.0.0
+# 依赖清单（直接依赖，全部锁死版本）
+# 安装：pip install -r requirements.txt
+# 想连传递依赖一起复现：pip install -r requirements.lock.txt
+# 验证环境：Python 3.11.4 / Windows 11（2026-11-29）
+
+openai==3.60.0
+python-dotenv==1.2.4
 
 # D7 标注校验 / D10 文档解析
-pdfplumber>=0.11.0
-python-docx>=1.1.0
+pdfplumber==0.11.11
+python-docx==1.2.0
 
 # 仅用于重新生成 data/raw 下的样例文档（tools/make_sample_docs.py）
-reportlab>=4.0.0
-pillow>=10.0.0
+# 不跑那个脚本可以不装，但装上不影响任何主线命令
+reportlab==5.1.2
+pillow==13.0.0
