@@ -10,68 +10,84 @@
 
     <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
         <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>第 3 页：现在就跑，五道题</Text>
-        <Text style={{ fontSize: 15, color: '#8B97A8' }}>Windows · 已激活 .venv</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>Windows cmd · 已激活 .venv</Text>
     </Box>
-    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 18 }} />
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 16 }} />
 
-    <Box style={{ flexDirection: 'row', gap: 22, height: 462 }}>
-        <Box style={{ width: 716, flexDirection: 'column', gap: 12 }}>
-            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>① 抽 5 题（固定种子 20261129，谁跑都抽到同一批）</Text>
-            <CodeBlock
-                code={`.venv\\Scripts\\python.exe src\\agent.py --questions eval\\testset_v1.csv ^
-  --sample 5 --seed 20261129 --out eval\\run_30q_sample5.json --show-trace`}
-                language='powershell'
-                width={716}
-                fontSize={13}
-                theme='github-dark'
-            />
-            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>② 跑完做三条检查（JSON 合法 / 字段齐 / 页码在范围内）</Text>
-            <CodeBlock
-                code={`.venv\\Scripts\\python.exe src\\check.py eval\\run_30q_sample5.json`}
-                language='powershell'
-                width={716}
-                fontSize={13}
-                theme='github-dark'
-            />
-            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E4FA8' }}>③ 断网或没配 Key 时的备用（不发请求）</Text>
-            <CodeBlock
-                code={`.venv\\Scripts\\python.exe src\\agent.py --selftest`}
-                language='powershell'
-                width={716}
-                fontSize={13}
-                theme='github-dark'
-            />
+    <Box style={{ flexDirection: 'row', gap: 22, height: 464 }}>
+        <Box style={{ width: 716, flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8' }}>① 抽 5 题（固定种子 20261129，谁跑都抽到同一批）</Text>
+            <Box style={{ background: '#0D1117', borderRadius: 6, border: '1px solid #30363D', padding: '12px 16px' }}>
+                <Text style={{ fontFamily: 'Consolas', fontSize: 13, color: '#E6EDF3', lineHeight: 1.6 }}>
+                    <span style={{ color: '#7EE787' }}>{'> '}</span>.venv\Scripts\python.exe src\agent.py --questions eval\testset_v1.csv ^<br />
+                    {'\u00a0\u00a0'}--sample 5 --seed 20261129 --out eval\run_demo.json --show-trace
+                </Text>
+            </Box>
+
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8', marginTop: 4 }}>② 跑完做三条检查（JSON 合法 / 字段齐 / 页码在范围内）</Text>
+            <Box style={{ background: '#0D1117', borderRadius: 6, border: '1px solid #30363D', padding: '12px 16px' }}>
+                <Text style={{ fontFamily: 'Consolas', fontSize: 13, color: '#E6EDF3', lineHeight: 1.6 }}>
+                    <span style={{ color: '#7EE787' }}>{'> '}</span>.venv\Scripts\python.exe src\check.py eval\run_demo.json
+                </Text>
+            </Box>
+
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8', marginTop: 4 }}>③ 断网或没配 Key 时的备用（不发请求）</Text>
+            <Box style={{ background: '#0D1117', borderRadius: 6, border: '1px solid #30363D', padding: '12px 16px' }}>
+                <Text style={{ fontFamily: 'Consolas', fontSize: 13, color: '#E6EDF3', lineHeight: 1.6 }}>
+                    <span style={{ color: '#7EE787' }}>{'> '}</span>.venv\Scripts\python.exe src\agent.py --selftest
+                </Text>
+            </Box>
+
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1E4FA8', marginTop: 6 }}>④ 演完盯这三个数（结果文件的 metrics 里直接读）</Text>
+            <Box style={{ flexDirection: 'row', gap: 10 }}>
+                <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '10px 14px' }}>
+                    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>值 100%</Text>
+                    <Text style={{ fontSize: 14, color: '#4A586C', marginTop: 2 }}>4/4 有答案题</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '10px 14px' }}>
+                    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>出处 100%</Text>
+                    <Text style={{ fontSize: 14, color: '#4A586C', marginTop: 2 }}>4/4 页号一致</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 6, padding: '10px 14px' }}>
+                    <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>拒答 100%</Text>
+                    <Text style={{ fontSize: 14, color: '#4A586C', marginTop: 2 }}>1/1 串号陷阱</Text>
+                </Box>
+            </Box>
         </Box>
 
         <Box style={{ flex: 1, flexDirection: 'column', gap: 12 }}>
             <Box style={{ background: '#F0F5FC', borderRadius: 6, border: '1px solid #D6DCE5', padding: 16, flex: 1 }}>
-                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 10 }}>该看到什么</Text>
-                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}>
-                    5 题全部带 <span style={{ fontWeight: 'bold' }}>citations</span>，页码只有 1 或 2；
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 10 }}>该看到什么</Text>
+                <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.5 }}>
+                    抽到 <span style={{ fontWeight: 'bold' }}>Q01 / Q06 / Q10 / Q14 / Q22</span>；
                     <br />
-                    平均 3.4–3.6 轮，单题约 3.5 秒；
+                    4 题带 citations 且页码都是 1，
                     <br />
-                    检查脚本输出 ok、退出码 0；
+                    Q06 是串号陷阱，应拒答，也真的拒了；
                     <br />
-                    抽到 Q25 时页码是 2——全卷唯一不在第 1 页的题。
+                    平均 3～4 轮、单题约 2 秒；
+                    <br />
+                    检查脚本输出 ok、退出码 0。
                 </Text>
             </Box>
             <Box style={{ background: '#FFFFFF', borderRadius: 6, border: '1px solid #D9534F', padding: 16 }}>
-                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#D9534F', marginBottom: 6 }}>卡住的话</Text>
-                <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.5 }}>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#D9534F', marginBottom: 6 }}>卡住的话</Text>
+                <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.5 }}>
                     先跑 ③ 确认循环本身没问题，再查 .env 里的 Key 与网络代理。
+                    <br />
+                    要验第二页，结尾加 --qids Q25。
                 </Text>
             </Box>
         </Box>
     </Box>
 
-    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '14px 22px', marginTop: 16, height: 74 }}>
-        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
-            五道题跑完约 20 秒。用固定种子而不是现场随机，是为了「换个人重跑，抽到的是同一批题」。
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '10px 22px', marginTop: 14, height: 58 }}>
+        <Text style={{ fontSize: 18, color: '#FFFFFF', lineHeight: 1.5 }}>
+            结果写进 run_demo.json（已忽略），演示完工作区仍干净；固定种子是为了换个人重跑，抽到的还是同一批题。
         </Text>
     </Box>
 
-    <Box style={{ height: 24, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+    <Box style={{ height: 22, marginTop: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
         <Text style={{ fontSize: 14, color: '#1E4FA8' }}>03</Text>
     </Box>
