@@ -683,10 +683,13 @@ def main(argv=None) -> int:
 
     out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     mt = data["metrics"]
+    n_ref = data["meta"]["n_refusable"]
+    # 没有拒答题时 refusal_acc 是 0/0，直接打「0.0%」会让人以为拒答能力为零
+    ref_txt = f"{mt['refusal_acc']}%" if n_ref else "无拒答题"
     print(
         f"\n=== Agent v1（{time.time() - started:.0f}s）\n"
         f"  值 {mt['value_acc']}% ({mt['value_correct']}/{data['meta']['n_answerable']})"
-        f" | 出处 {mt['page_acc']}% | 拒答 {mt['refusal_acc']}%"
+        f" | 出处 {mt['page_acc']}% | 拒答 {ref_txt}"
         f"\n  编造 {mt['hallucination']} | 过度拒答 {mt['over_refusal']} | 失败 {mt['errors']}"
         f"\n  平均轮数 {mt['avg_rounds']}（最多 {mt['max_rounds_used']}）"
         f" | ≥4 轮 {mt['rounds_ge4']} 道 | 强制收口 {mt['forced_refusal']}"

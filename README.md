@@ -10,7 +10,7 @@
 | 自己判断该查哪份文档（4 个工具、最多 5 轮） | 算术题（问"相差多少"只会把两个值抄给你） |
 | 问文档里没有的参数时拒答，并说清查过哪些页 | 跨两份文档的问题只回传一条出处 |
 
-**验证环境**：Python 3.11.4 / Windows 11（2026-11-29）。macOS / Linux 未实测，见 `docs/09_换机实测卡点.md`。
+**验证环境**：Python 3.11.4 与 3.13.14 / Windows 11（2026-11-29 两次干净环境实测）。macOS / Linux 未实测，见 `docs/09_换机实测卡点.md`。
 
 ---
 
@@ -56,7 +56,7 @@ type eval\run_v1_summary.md   # macOS/Linux: cat eval/run_v1_summary.md
 
 ## 第 1 步 · 装环境
 
-要求：**Python 3.10+**（实测 3.11.4）、一个 OpenAI 兼容接口的 Key（默认 DeepSeek）、不需要 GPU。
+要求：**Python 3.10+**（实测 3.11.4 与 3.13.14 均通过）、一个 OpenAI 兼容接口的 Key（默认 DeepSeek）、不需要 GPU。
 
 ```bash
 python -m venv .venv
@@ -120,6 +120,8 @@ LLM_MAX_RETRY=3
 
 ## 第 4 步 · 跑单题
 
+> 【先看这一条】下面命令里的 `python` 都假设**虚拟环境已激活**。没激活就在前面加 `.venv\Scripts\`（Windows）或 `.venv/bin/`（macOS/Linux），否则会报 `缺少依赖 openai`。
+
 三个层级，按需要选：
 
 ```bash
@@ -155,6 +157,16 @@ python src/check_gold.py --source-dir data/raw   # 校验人工标注表
 ```
 
 每个脚本都能单独跑，互不依赖；**只有 `src/agent.py` 无参数运行会覆盖正式结果**，其余都有各自的输出文件。
+
+> 【跑完 `git status` 会变脏，这是正常的】全量跑会重写 `eval/run_v1.json` 和 `eval/run_v1_summary.md`。
+> `temperature=0` 不等于逐字复现，答案措辞会变（实测 20 题里 3 题措辞不同），文件就会显示为已修改。
+> **判定和出处不会变**（实测 20/20 一致）。想恢复成仓库里的版本：
+>
+> ```bash
+> git checkout -- eval/run_v1.json eval/run_v1_summary.md
+> ```
+>
+> 单题跑（`--qids`）写的是 `eval/run_v1_demo.json`，已被 `.gitignore` 忽略，不会弄脏工作区。
 
 ## 第 6 步 · 看结果
 
@@ -244,7 +256,7 @@ python src/check.py eval/run_v1.json
 2. **换行符**：`.gitattributes` 已把 `*.pdf/*.docx/*.xlsx/*.png/*.jpg` 标成 binary，不会被 CRLF 破坏
 3. **Python 版本**：3.10 以下会因 `tuple[list[int], dict]` 这类类型标注报语法错
 
-实测记录（含我这次踩到的每一个坑）在 `docs/09_换机实测卡点.md`。
+实测记录（含我这次踩到的每一个坑）在 `docs/09_换机实测卡点.md`。结论先给：**空目录克隆 + 全新 venv（Python 3.13.14）+ 照 README 敲，一步没改代码就跑通了单题和 20 题批量，三项指标与 README 表格一致**；发现 4 个卡点，都已修在 v1.1。
 
 ## 目录结构
 
