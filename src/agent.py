@@ -34,6 +34,7 @@ import argparse
 import csv
 import json
 import logging
+import random
 import re
 import sys
 import time
@@ -595,6 +596,9 @@ def main(argv=None) -> int:
     ap.add_argument("--show-trace", action="store_true", help="打印每一轮的决策")
     ap.add_argument("--selftest", action="store_true", help="用假模型测循环机制，不发请求")
     ap.add_argument("--questions", default="", help="换一份题库 CSV（探针题用），默认 eval/questions_v0.csv")
+    ap.add_argument("--sample", type=int, default=0,
+                    help="从题库随机抽 N 题（门检现场抽题用；配合 --seed 可复现抽到哪几题）")
+    ap.add_argument("--seed", type=int, default=20261129, help="随机种子，默认 20261129")
     ap.add_argument("--ablate", default="",
                     help="消融开关，逗号分隔；conclusion = 删掉「同时给出结论和数值」那条提示词")
     args = ap.parse_args(argv)
@@ -605,7 +609,7 @@ def main(argv=None) -> int:
     out_path = Path(args.out) if args.out else OUT_PATH
     if not out_path.is_absolute():
         out_path = ROOT / out_path
-    if (args.limit or args.qids or args.questions or args.ablate) and out_path == OUT_PATH:
+    if (args.limit or args.qids or args.questions or args.ablate or args.sample) and out_path == OUT_PATH:
         out_path = ROOT / "eval" / "run_v1_demo.json"
         print(f"注意：只跑部分题目或做过消融，结果改写到 {out_path.name}，不动正式结果")
 
@@ -628,6 +632,13 @@ def main(argv=None) -> int:
     if args.qids:
         want = {s.strip().upper() for s in args.qids.split(",") if s.strip()}
         questions = [q for q in questions if q["qid"].upper() in want]
+    if args.sample:
+        # 现场抽题：种子固定，别人用同一套命令能抽到同一批题，避免「专挑会的题」
+        rng = random.Random(args.seed)
+        questions = sorted(rng.sample(questions, min(args.sample, len(questions))),
+                           key=lambda q: q["qid"])
+        print(f"随机抽题：{len(questions)} 题（seed={args.seed}）→ "
+              f"{', '.join(q['qid'] for q in questions)}")
     if args.limit:
         questions = questions[: args.limit]
     if not questions:
@@ -665,6 +676,8 @@ def main(argv=None) -> int:
             "max_rounds": args.max_rounds,
             "ablate": args.ablate or "无",
             "questions_file": (args.questions or "eval/questions_v0.csv"),
+            "sample": args.sample or 0,
+            "seed": args.seed if args.sample else None,
             "n_questions": len(results),
             "n_answerable": len([r for r in results if r["answerable"] == "有答案"]),
             "n_refusable": len([r for r in results if r["answerable"] == "拒答"]),

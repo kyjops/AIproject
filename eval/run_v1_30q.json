@@ -1,0 +1,2746 @@
+{
+  "meta": {
+    "version": "v1",
+    "date": "2026-11-29",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com",
+    "temperature": 0,
+    "max_rounds": 5,
+    "ablate": "无",
+    "questions_file": "eval/testset_v1.csv",
+    "n_questions": 30,
+    "n_answerable": 26,
+    "n_refusable": 4,
+    "docs": [
+      {
+        "doc_id": "doc1_scan",
+        "pages": 1,
+        "source": "human_transcript",
+        "needs_ocr": true
+      },
+      {
+        "doc_id": "doc2_text",
+        "pages": 2,
+        "source": "text_layer",
+        "needs_ocr": false
+      },
+      {
+        "doc_id": "doc3_docx",
+        "pages": 1,
+        "source": "docx_blocks",
+        "needs_ocr": false
+      }
+    ],
+    "tools": [
+      "list_docs",
+      "search",
+      "read",
+      "extract"
+    ],
+    "citation_rule": "answer 里的 page 不直接采信；把 evidence 锚回原文得到最终页码，锚不上则不收口、把原因回给模型重来",
+    "judge_rule": "复用 src/baseline.py，与 D8 / v0.2 完全一致",
+    "note": "extract 工具直接调用 D10 的 extract.extract_answer，所以值准确率的增量不来自抽取能力，而来自路由与多轮纠错"
+  },
+  "metrics": {
+    "value_acc": 100.0,
+    "value_correct": 26,
+    "value_partial": 0,
+    "value_wrong": 0,
+    "over_refusal": 0,
+    "page_acc": 100.0,
+    "page_correct": 26,
+    "refusal_acc": 100.0,
+    "refusal_correct": 4,
+    "hallucination": 0,
+    "errors": 0,
+    "answered": 26,
+    "refused": 4,
+    "forced_refusal": 0,
+    "avg_rounds": 3.57,
+    "max_rounds_used": 5,
+    "rounds_ge4": 16,
+    "doc_route_acc": 100.0,
+    "doc_route_n": 26,
+    "total_prompt_chars": 207645,
+    "avg_prompt_chars_per_q": 6921.5,
+    "avg_prompt_chars_per_call": 1940.6,
+    "rounds_hist": {
+      "3": 14,
+      "4": 15,
+      "5": 1
+    }
+  },
+  "results": [
+    {
+      "qid": "Q01",
+      "question": "ABC-200 变频器的输入电压是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "三相 380V AC ±15%，频率 50Hz / 60Hz",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。",
+      "gold_answer": "三相 380V AC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.9,
+      "context_chars": 5503,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 1.04,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.97,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面原文明确给出输入电压\",\"action\":\"answer\",\"args\":{\"value\":\"三相 380V AC ±15%，频率 50Hz / 60Hz\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\"}}",
+          "latency_s": 0.91,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出输入电压",
+          "action": "answer",
+          "args": {
+            "value": "三相 380V AC ±15%，频率 50Hz / 60Hz",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。"
+          },
+          "observation": "收口：三相 380V AC ±15%，频率 50Hz / 60Hz @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q02",
+      "question": "ABC-200 的输出频率能调到多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "0.00 ～ 400.00Hz（分辨率 0.01Hz）",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。",
+      "gold_answer": "0.00~400.00Hz",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.7,
+      "context_chars": 5505,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 1.11,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页找输出频率\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页找输出频率",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面原文明确给出输出频率范围 0.00 ～ 400.00Hz\",\"action\":\"answer\",\"args\":{\"value\":\"0.00 ～ 400.00Hz（分辨率 0.01Hz）\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\"}}",
+          "latency_s": 0.86,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出输出频率范围 0.00 ～ 400.00Hz",
+          "action": "answer",
+          "args": {
+            "value": "0.00 ～ 400.00Hz（分辨率 0.01Hz）",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。"
+          },
+          "observation": "收口：0.00 ～ 400.00Hz（分辨率 0.01Hz） @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q03",
+      "question": "ABC-200 的额定输出电流是多少？文档里说的对应机型功率是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "额定输出电流：7.5A（对应 3kW 机型）",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "额定输出电流：7.5A（对应 3kW 机型）。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "额定输出电流：7.5A（对应 3kW 机型）。",
+      "gold_answer": "7.5A（对应 3kW 机型）",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中等",
+      "latency_s": 3.3,
+      "context_chars": 5528,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.67,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 1.43,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面明确给出额定输出电流 7.5A（对应 3kW 机型），可直接收口。\",\"action\":\"answer\",\"args\":{\"value\":\"额定输出电流：7.5A（对应 3kW 机型）\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"额定输出电流：7.5A（对应 3kW 机型）。\"}}",
+          "latency_s": 1.17,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面明确给出额定输出电流 7.5A（对应 3kW 机型），可直接收口。",
+          "action": "answer",
+          "args": {
+            "value": "额定输出电流：7.5A（对应 3kW 机型）",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "额定输出电流：7.5A（对应 3kW 机型）。"
+          },
+          "observation": "收口：额定输出电流：7.5A（对应 3kW 机型） @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q04",
+      "question": "ABC-200 的防护等级是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "IP20",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "防护等级：IP20，需安装在电控柜内使用。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "防护等级：IP20，需安装在电控柜内使用。",
+      "gold_answer": "IP20",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.2,
+      "context_chars": 5470,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 ABC-200，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.71,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 ABC-200，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.96,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面原文明确给出防护等级 IP20\",\"action\":\"answer\",\"args\":{\"value\":\"IP20\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"防护等级：IP20，需安装在电控柜内使用。\"}}",
+          "latency_s": 0.49,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出防护等级 IP20",
+          "action": "answer",
+          "args": {
+            "value": "IP20",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "防护等级：IP20，需安装在电控柜内使用。"
+          },
+          "observation": "收口：IP20 @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q05",
+      "question": "ABC-200 的使用环境温度范围是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "-10℃ ～ 40℃（超过 40℃ 需降额使用）",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。",
+      "gold_answer": "-10~40℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.0,
+      "context_chars": 5480,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 ABC-200，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.55,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 ABC-200，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有1页，直接读整页\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.66,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有1页，直接读整页",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面原文明确给出使用环境温度范围\",\"action\":\"answer\",\"args\":{\"value\":\"-10℃ ～ 40℃（超过 40℃ 需降额使用）\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。\"}}",
+          "latency_s": 0.77,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出使用环境温度范围",
+          "action": "answer",
+          "args": {
+            "value": "-10℃ ～ 40℃（超过 40℃ 需降额使用）",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "使用环境温度：-10℃ ～ 40℃，超过 40℃ 需降额使用。"
+          },
+          "observation": "收口：-10℃ ～ 40℃（超过 40℃ 需降额使用） @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q06",
+      "question": "ABC-200 支持 Modbus RTU 通信吗？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "资料中未提及",
+      "citations": [],
+      "terminal": "refuse",
+      "refused": true,
+      "refuse_reason": "ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及 Modbus、RTU 或任何通信接口/通信协议参数，资料中无此信息。",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": null,
+      "evidence": "",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "difficulty": "陷阱",
+      "latency_s": 4.2,
+      "context_chars": 8156,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先确认有哪些文档、各几页，定位该型号对应的文档。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 1.18,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先确认有哪些文档、各几页，定位该型号对应的文档。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan（1 页，需 OCR）。直接检索 Modbus RTU 相关片段。\",\"action\":\"search\",\"args\":{\"query\":\"Modbus RTU 通信\"}}",
+          "latency_s": 1.18,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan（1 页，需 OCR）。直接检索 Modbus RTU 相关片段。",
+          "action": "search",
+          "args": {
+            "query": "Modbus RTU 通信"
+          },
+          "observation": "{\"query\": \"Modbus RTU 通信\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 5.93, \"snippet\": \"通信接口 RS-485（Modbus RTU） - 波特率可设\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 5.0, \"snippet\": \"通信协议 | Modbus RTU | - | 默认 9600-8-N-1\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 3.6, \"snippet\": \"上位机可",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"检索结果都是其他型号文档，没有 ABC-200 的命中。直接读 doc1_scan 第 1 页看原文。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.59,
+          "attempts": 1,
+          "error": "",
+          "thought": "检索结果都是其他型号文档，没有 ABC-200 的命中。直接读 doc1_scan 第 1 页看原文。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"ABC-200 说明书整页原文中没有出现 Modbus、RTU 或通信接口相关内容，无法确认支持该通信协议。\",\"action\":\"refuse\",\"args\":{\"reason\":\"ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及 Modbus、RTU 或任何通信接口/通信协议参数，资料中无此信息。\"}}",
+          "latency_s": 1.26,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 说明书整页原文中没有出现 Modbus、RTU 或通信接口相关内容，无法确认支持该通信协议。",
+          "action": "refuse",
+          "args": {
+            "reason": "ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及 Modbus、RTU 或任何通信接口/通信协议参数，资料中无此信息。"
+          },
+          "observation": "收口：拒答（ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及 Modbus、RTU 或任何通信接口/通信协议参）",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "符合拒答",
+      "page_verdict": "n/a",
+      "doc_ok": false
+    },
+    {
+      "qid": "Q07",
+      "question": "XYZ-1000 的工作温度范围是多少？",
+      "doc_id_expected": "doc2_text",
+      "answer": "-20℃ ～ 60℃",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度",
+      "gold_answer": "-20~60℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.8,
+      "context_chars": 7936,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 XYZ-1000，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.68,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 XYZ-1000，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，先检索工作温度范围\",\"action\":\"search\",\"args\":{\"query\":\"XYZ-1000 工作温度范围\"}}",
+          "latency_s": 0.55,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，先检索工作温度范围",
+          "action": "search",
+          "args": {
+            "query": "XYZ-1000 工作温度范围"
+          },
+          "observation": "{\"query\": \"XYZ-1000 工作温度范围\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 10.6, \"snippet\": \"工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 3.6, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定值（寄存器\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 3.33, \"snippet\"",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选页片段已给出工作温度，读取整页确认原文\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.79,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选页片段已给出工作温度，读取整页确认原文",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面原文明确给出工作温度范围\",\"action\":\"answer\",\"args\":{\"value\":\"-20℃ ～ 60℃\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度\"}}",
+          "latency_s": 0.81,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出工作温度范围",
+          "action": "answer",
+          "args": {
+            "value": "-20℃ ～ 60℃",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "工作温度 -20℃ ～ 60℃ ℃ 环境温度，非控制温度"
+          },
+          "observation": "收口：-20℃ ～ 60℃ @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q08",
+      "question": "XYZ-1000 存放仓库冬天到 -40℃，按文档规定可以吗？它的存储温度范围是多少？",
+      "doc_id_expected": "doc2_text",
+      "answer": "可以。-40℃ 在存储温度范围内，存储温度为 -40℃ ～ 85℃（不含电池）",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池",
+      "gold_answer": "-40~85℃，可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中等",
+      "latency_s": 3.1,
+      "context_chars": 7999,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 XYZ-1000，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.89,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 XYZ-1000，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，先检索存储温度相关段落。\",\"action\":\"search\",\"args\":{\"query\":\"存储温度范围\"}}",
+          "latency_s": 0.52,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，先检索存储温度相关段落。",
+          "action": "search",
+          "args": {
+            "query": "存储温度范围"
+          },
+          "observation": "{\"query\": \"存储温度范围\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 8.8, \"snippet\": \"存储温度 -40℃ ～ 85℃ ℃ 不含电池\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 3.33, \"snippet\": \"输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 1.8, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选片段已给出存储温度范围，读第1页确认原文完整表述。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 1.06,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选片段已给出存储温度范围，读第1页确认原文完整表述。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"原文明确存储温度 -40℃ ～ 85℃，-40℃ 在范围内，可以。\",\"action\":\"answer\",\"args\":{\"value\":\"可以。-40℃ 在存储温度范围内，存储温度为 -40℃ ～ 85℃（不含电池）\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"存储温度 -40℃ ～ 85℃ ℃ 不含电池\"}}",
+          "latency_s": 0.67,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文明确存储温度 -40℃ ～ 85℃，-40℃ 在范围内，可以。",
+          "action": "answer",
+          "args": {
+            "value": "可以。-40℃ 在存储温度范围内，存储温度为 -40℃ ～ 85℃（不含电池）",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池"
+          },
+          "observation": "收口：可以。-40℃ 在存储温度范围内，存储温度为 -40℃ ～ 85℃（不含电池） @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q09",
+      "question": "XYZ-1000 的额定电压是多少？",
+      "doc_id_expected": "doc2_text",
+      "answer": "220V AC",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "额定电压 220V AC V 50Hz / 60Hz"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "额定电压 220V AC V 50Hz / 60Hz",
+      "gold_answer": "220V AC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.4,
+      "context_chars": 7883,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 XYZ-1000，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.72,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 XYZ-1000，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，先检索额定电压。\",\"action\":\"search\",\"args\":{\"query\":\"额定电压\"}}",
+          "latency_s": 0.47,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，先检索额定电压。",
+          "action": "search",
+          "args": {
+            "query": "额定电压"
+          },
+          "observation": "{\"query\": \"额定电压\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 7.0, \"snippet\": \"额定电压 220V AC V 50Hz / 60Hz\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 5.0, \"snippet\": \"过载能力：150% 额定电流持续 60 秒，180% 持续 3 秒。\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 1.67, \"snippet\": \"供电电压 | 12V DC ～ 24V D",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"doc2_text 第1页片段已含额定电压，读取整页确认原文。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.46,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc2_text 第1页片段已含额定电压，读取整页确认原文。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面原文明确给出额定电压 220V AC。\",\"action\":\"answer\",\"args\":{\"value\":\"220V AC\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"额定电压 220V AC V 50Hz / 60Hz\"}}",
+          "latency_s": 0.73,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出额定电压 220V AC。",
+          "action": "answer",
+          "args": {
+            "value": "220V AC",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "额定电压 220V AC V 50Hz / 60Hz"
+          },
+          "observation": "收口：220V AC @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q10",
+      "question": "XYZ-1000 的额定功率是多少？",
+      "doc_id_expected": "doc2_text",
+      "answer": "15W",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "额定功率 15W W 不含负载"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "额定功率 15W W 不含负载",
+      "gold_answer": "15W",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 3.3,
+      "context_chars": 7826,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 XYZ-1000，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.55,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 XYZ-1000，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，检索额定功率\",\"action\":\"search\",\"args\":{\"query\":\"XYZ-1000 额定功率\"}}",
+          "latency_s": 1.19,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，检索额定功率",
+          "action": "search",
+          "args": {
+            "query": "XYZ-1000 额定功率"
+          },
+          "observation": "{\"query\": \"XYZ-1000 额定功率\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 8.8, \"snippet\": \"额定功率 15W W 不含负载\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 1.8, \"snippet\": \"XYZ-1000 安装与使用说明书 第 2 页\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 1.67, \"snippet\": \"额定输出电流：7.5A（对应 3kW 机型）。\"}]}",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选页片段显示额定功率 15W，但需看整页原文确认\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.73,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选页片段显示额定功率 15W，但需看整页原文确认",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面原文明确给出额定功率 15W\",\"action\":\"answer\",\"args\":{\"value\":\"15W\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"额定功率 15W W 不含负载\"}}",
+          "latency_s": 0.79,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出额定功率 15W",
+          "action": "answer",
+          "args": {
+            "value": "15W",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "额定功率 15W W 不含负载"
+          },
+          "observation": "收口：15W @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q11",
+      "question": "XYZ-1000 用什么通信接口？支持什么协议？",
+      "doc_id_expected": "doc2_text",
+      "answer": "通信接口为 RS-485（Modbus RTU），支持 Modbus RTU 协议",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "通信接口 RS-485（Modbus RTU） - 波特率可设"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "通信接口 RS-485（Modbus RTU） - 波特率可设",
+      "gold_answer": "RS-485，Modbus RTU",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中等",
+      "latency_s": 2.7,
+      "context_chars": 7916,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 XYZ-1000，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.44,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 XYZ-1000，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，共 2 页，先检索通信接口与协议。\",\"action\":\"search\",\"args\":{\"query\":\"通信接口 协议\"}}",
+          "latency_s": 1.06,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，共 2 页，先检索通信接口与协议。",
+          "action": "search",
+          "args": {
+            "query": "通信接口 协议"
+          },
+          "observation": "{\"query\": \"通信接口 协议\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 7.0, \"snippet\": \"通信接口 RS-485（Modbus RTU） - 波特率可设\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 3.33, \"snippet\": \"通信协议 | Modbus RTU | - | 默认 9600-8-N-1\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 0.0, \"snippet\": \"ABC-200 通用",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"doc2_text 第1页片段已给出接口与协议，读整页确认原文。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.54,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc2_text 第1页片段已给出接口与协议，读整页确认原文。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"第1页原文明确给出通信接口 RS-485（Modbus RTU），协议即 Modbus RTU。\",\"action\":\"answer\",\"args\":{\"value\":\"通信接口为 RS-485（Modbus RTU），支持 Modbus RTU 协议\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"通信接口 RS-485（Modbus RTU） - 波特率可设\"}}",
+          "latency_s": 0.7,
+          "attempts": 1,
+          "error": "",
+          "thought": "第1页原文明确给出通信接口 RS-485（Modbus RTU），协议即 Modbus RTU。",
+          "action": "answer",
+          "args": {
+            "value": "通信接口为 RS-485（Modbus RTU），支持 Modbus RTU 协议",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "通信接口 RS-485（Modbus RTU） - 波特率可设"
+          },
+          "observation": "收口：通信接口为 RS-485（Modbus RTU），支持 Modbus RTU 协议 @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q12",
+      "question": "XYZ-1000 的整机重量是多少？",
+      "doc_id_expected": "doc2_text",
+      "answer": "0.45kg",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "整机重量 0.45kg kg 不含包装"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "整机重量 0.45kg kg 不含包装",
+      "gold_answer": "0.45kg",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 3.2,
+      "context_chars": 7790,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 XYZ-1000，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.56,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 XYZ-1000，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，检索整机重量\",\"action\":\"search\",\"args\":{\"query\":\"整机重量\"}}",
+          "latency_s": 0.94,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，检索整机重量",
+          "action": "search",
+          "args": {
+            "query": "整机重量"
+          },
+          "observation": "{\"query\": \"整机重量\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 7.0, \"snippet\": \"整机重量 0.45kg kg 不含包装\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 5.0, \"snippet\": \"整机重量：2.8kg。\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 5.0, \"snippet\": \"整机重量 | 120g | g | 含线缆 0.5m\"}]}",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"doc2_text 第1页片段显示整机重量 0.45kg，读取整页确认原文\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.93,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc2_text 第1页片段显示整机重量 0.45kg，读取整页确认原文",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面原文明确给出整机重量 0.45kg\",\"action\":\"answer\",\"args\":{\"value\":\"0.45kg\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"整机重量 0.45kg kg 不含包装\"}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出整机重量 0.45kg",
+          "action": "answer",
+          "args": {
+            "value": "0.45kg",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "整机重量 0.45kg kg 不含包装"
+          },
+          "observation": "收口：0.45kg @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q13",
+      "question": "XYZ-1000 工作时噪音有多大？多少分贝？",
+      "doc_id_expected": "doc2_text",
+      "answer": "资料中未提及",
+      "citations": [],
+      "terminal": "refuse",
+      "refused": true,
+      "refuse_reason": "XYZ-1000 说明书（doc2_text）第1页技术参数表与第2页均未列出噪音或分贝参数，资料中没有该数值。",
+      "forced": false,
+      "rounds": 5,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": null,
+      "evidence": "",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "difficulty": "陷阱",
+      "latency_s": 3.7,
+      "context_chars": 11372,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 XYZ-1000，先看有哪些文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.62,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 XYZ-1000，先看有哪些文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，共 2 页。先检索噪音/分贝相关词定位。\",\"action\":\"search\",\"args\":{\"query\":\"噪音 分贝\"}}",
+          "latency_s": 0.98,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，共 2 页。先检索噪音/分贝相关词定位。",
+          "action": "search",
+          "args": {
+            "query": "噪音 分贝"
+          },
+          "observation": "{\"query\": \"噪音 分贝\", \"hits\": [{\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 0.0, \"snippet\": \"ABC-200 通用变频器 使用说明书\"}, {\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 0.0, \"snippet\": \"XYZ-1000 工业温控器 安装与使用说明书\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 0.0, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"检索没直接命中噪音参数，读 doc2_text 两页原文查找。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.48,
+          "attempts": 1,
+          "error": "",
+          "thought": "检索没直接命中噪音参数，读 doc2_text 两页原文查找。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"第1页技术参数表里没有噪音/分贝项，读第2页确认。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":2}}",
+          "latency_s": 0.51,
+          "attempts": 1,
+          "error": "",
+          "thought": "第1页技术参数表里没有噪音/分贝项，读第2页确认。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 2
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 2, \"text\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定值（寄存器\\n0x0001），寄存器数据为有符号 16 位整数，单位 0.1℃。\\n5 注意事项\\n严禁在通电状态下插拔传感器端子；清洁时请使用干布，不得使用有机溶剂；长期停用应断开电\\n源并置于干燥环境。\\n注：本文档为学习用自制样例资料，非任何厂商的正式手册。\\nXYZ-1000 安装与使用说明书 第 2 页\", \"truncated\": false, \"chars\": 190}",
+          "ok_decision": true
+        },
+        {
+          "round": 5,
+          "raw": "{\"thought\":\"两页原文均无噪音或分贝参数，技术参数表未列出该指标，只能拒答。\",\"action\":\"refuse\",\"args\":{\"reason\":\"XYZ-1000 说明书（doc2_text）第1页技术参数表与第2页均未列出噪音或分贝参数，资料中没有该数值。\"}}",
+          "latency_s": 1.14,
+          "attempts": 1,
+          "error": "",
+          "thought": "两页原文均无噪音或分贝参数，技术参数表未列出该指标，只能拒答。",
+          "action": "refuse",
+          "args": {
+            "reason": "XYZ-1000 说明书（doc2_text）第1页技术参数表与第2页均未列出噪音或分贝参数，资料中没有该数值。"
+          },
+          "observation": "收口：拒答（XYZ-1000 说明书（doc2_text）第1页技术参数表与第2页均未列出噪音或分贝参数，资料中没有该数值。）",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "符合拒答",
+      "page_verdict": "n/a",
+      "doc_ok": false
+    },
+    {
+      "qid": "Q14",
+      "question": "DEF-30 的温度量程是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "-40℃ ～ 80℃",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "温度量程 | -40℃ ～ 80℃ | ℃ | 默认"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "温度量程 | -40℃ ～ 80℃ | ℃ | 默认",
+      "gold_answer": "-40~80℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.7,
+      "context_chars": 8048,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.89,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"doc3_docx 是 DEF-30 温湿度传感器技术说明书，先检索温度量程\",\"action\":\"search\",\"args\":{\"query\":\"DEF-30 温度量程\"}}",
+          "latency_s": 0.58,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc3_docx 是 DEF-30 温湿度传感器技术说明书，先检索温度量程",
+          "action": "search",
+          "args": {
+            "query": "DEF-30 温度量程"
+          },
+          "observation": "{\"query\": \"DEF-30 温度量程\", \"hits\": [{\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 6.67, \"snippet\": \"温度量程 | -40℃ ～ 80℃ | ℃ | 默认\"}, {\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 1.8, \"snippet\": \"XYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 1.8, \"snippet\"",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选页片段已给出温度量程，读取整页确认原文\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.63,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选页片段已给出温度量程，读取整页确认原文",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面原文明确给出温度量程\",\"action\":\"answer\",\"args\":{\"value\":\"-40℃ ～ 80℃\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"温度量程 | -40℃ ～ 80℃ | ℃ | 默认\"}}",
+          "latency_s": 0.59,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出温度量程",
+          "action": "answer",
+          "args": {
+            "value": "-40℃ ～ 80℃",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "温度量程 | -40℃ ～ 80℃ | ℃ | 默认"
+          },
+          "observation": "收口：-40℃ ～ 80℃ @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q15",
+      "question": "DEF-30 的温度精度是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "±0.3℃",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "温度精度 | ±0.3℃ | ℃ | 25℃ 时"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "温度精度 | ±0.3℃ | ℃ | 25℃ 时",
+      "gold_answer": "±0.3℃",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.4,
+      "context_chars": 8020,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 DEF-30，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.61,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 DEF-30，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，先检索温度精度。\",\"action\":\"search\",\"args\":{\"query\":\"DEF-30 温度精度\"}}",
+          "latency_s": 0.47,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，先检索温度精度。",
+          "action": "search",
+          "args": {
+            "query": "DEF-30 温度精度"
+          },
+          "observation": "{\"query\": \"DEF-30 温度精度\", \"hits\": [{\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 6.67, \"snippet\": \"温度精度 | ±0.3℃ | ℃ | 25℃ 时\"}, {\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 4.13, \"snippet\": \"XYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 1.8, \"snippet\":",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"命中 doc3_docx 第1页，片段已给出温度精度 ±0.3℃，读取整页确认原文。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.77,
+          "attempts": 1,
+          "error": "",
+          "thought": "命中 doc3_docx 第1页，片段已给出温度精度 ±0.3℃，读取整页确认原文。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"原文明确给出温度精度 ±0.3℃。\",\"action\":\"answer\",\"args\":{\"value\":\"±0.3℃\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"温度精度 | ±0.3℃ | ℃ | 25℃ 时\"}}",
+          "latency_s": 0.59,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文明确给出温度精度 ±0.3℃。",
+          "action": "answer",
+          "args": {
+            "value": "±0.3℃",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "温度精度 | ±0.3℃ | ℃ | 25℃ 时"
+          },
+          "observation": "收口：±0.3℃ @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q16",
+      "question": "DEF-30 的湿度量程是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "0% ～ 100%RH",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "湿度量程 | 0% ～ 100%RH | %RH | 非凝露"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "湿度量程 | 0% ～ 100%RH | %RH | 非凝露",
+      "gold_answer": "0~100%RH",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.1,
+      "context_chars": 5483,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"找到 DEF-30 对应 doc3_docx，直接读该文档唯一一页\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.6,
+          "attempts": 1,
+          "error": "",
+          "thought": "找到 DEF-30 对应 doc3_docx，直接读该文档唯一一页",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面技术参数表明确给出湿度量程 0% ～ 100%RH\",\"action\":\"answer\",\"args\":{\"value\":\"0% ～ 100%RH\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"湿度量程 | 0% ～ 100%RH | %RH | 非凝露\"}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面技术参数表明确给出湿度量程 0% ～ 100%RH",
+          "action": "answer",
+          "args": {
+            "value": "0% ～ 100%RH",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "湿度量程 | 0% ～ 100%RH | %RH | 非凝露"
+          },
+          "observation": "收口：0% ～ 100%RH @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q17",
+      "question": "DEF-30 能不能用 24V 直流供电？它的供电电压范围是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "可以，24V DC 在供电范围内；供电电压范围为 12V DC ～ 24V DC（纹波 <100mV）",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV",
+      "gold_answer": "12~24V DC，可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中等",
+      "latency_s": 2.9,
+      "context_chars": 5514,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 DEF-30，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 DEF-30，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，直接读该文档唯一一页。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 1.04,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，直接读该文档唯一一页。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"技术参数表明确给出供电电压 12V DC ～ 24V DC，24V 在范围内，可直接回答。\",\"action\":\"answer\",\"args\":{\"value\":\"可以，24V DC 在供电范围内；供电电压范围为 12V DC ～ 24V DC（纹波 <100mV）\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV\"}}",
+          "latency_s": 1.13,
+          "attempts": 1,
+          "error": "",
+          "thought": "技术参数表明确给出供电电压 12V DC ～ 24V DC，24V 在范围内，可直接回答。",
+          "action": "answer",
+          "args": {
+            "value": "可以，24V DC 在供电范围内；供电电压范围为 12V DC ～ 24V DC（纹波 <100mV）",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "供电电压 | 12V DC ～ 24V DC | V | 纹波 <100mV"
+          },
+          "observation": "收口：可以，24V DC 在供电范围内；供电电压范围为 12V DC ～ 24V DC（纹波 <100mV） @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q18",
+      "question": "DEF-30 支持 Modbus RTU 吗？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "支持，通信协议为 Modbus RTU（默认 9600-8-N-1）",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "通信协议 | Modbus RTU | - | 默认 9600-8-N-1"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "通信协议 | Modbus RTU | - | 默认 9600-8-N-1",
+      "gold_answer": "支持，Modbus RTU",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中等",
+      "latency_s": 2.5,
+      "context_chars": 8073,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 DEF-30，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.46,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 DEF-30，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，检索 Modbus RTU 相关内容\",\"action\":\"search\",\"args\":{\"query\":\"Modbus RTU\"}}",
+          "latency_s": 0.54,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，检索 Modbus RTU 相关内容",
+          "action": "search",
+          "args": {
+            "query": "Modbus RTU"
+          },
+          "observation": "{\"query\": \"Modbus RTU\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 3.6, \"snippet\": \"通信接口 RS-485（Modbus RTU） - 波特率可设\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 3.6, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定值（寄存器\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 3.33, \"snippet\": \"",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"doc3_docx 第1页片段显示通信协议为 Modbus RTU，读取整页确认\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.63,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc3_docx 第1页片段显示通信协议为 Modbus RTU，读取整页确认",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面明确写有通信协议 Modbus RTU，可直接回答\",\"action\":\"answer\",\"args\":{\"value\":\"支持，通信协议为 Modbus RTU（默认 9600-8-N-1）\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"通信协议 | Modbus RTU | - | 默认 9600-8-N-1\"}}",
+          "latency_s": 0.84,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面明确写有通信协议 Modbus RTU，可直接回答",
+          "action": "answer",
+          "args": {
+            "value": "支持，通信协议为 Modbus RTU（默认 9600-8-N-1）",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "通信协议 | Modbus RTU | - | 默认 9600-8-N-1"
+          },
+          "observation": "收口：支持，通信协议为 Modbus RTU（默认 9600-8-N-1） @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "关键词全部命中（3 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q19",
+      "question": "DEF-30 的整机重量是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "120g",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "整机重量 | 120g | g | 含线缆 0.5m"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "整机重量 | 120g | g | 含线缆 0.5m",
+      "gold_answer": "120g",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 2.0,
+      "context_chars": 5470,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 DEF-30，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.49,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 DEF-30，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，只有 1 页，直接读整页找整机重量。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.69,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，只有 1 页，直接读整页找整机重量。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面技术参数表明确给出整机重量 120g，含线缆 0.5m。\",\"action\":\"answer\",\"args\":{\"value\":\"120g\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"整机重量 | 120g | g | 含线缆 0.5m\"}}",
+          "latency_s": 0.78,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面技术参数表明确给出整机重量 120g，含线缆 0.5m。",
+          "action": "answer",
+          "args": {
+            "value": "120g",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "整机重量 | 120g | g | 含线缆 0.5m"
+          },
+          "observation": "收口：120g @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q20",
+      "question": "DEF-30 的噪音等级是多少？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "资料中未提及",
+      "citations": [],
+      "terminal": "refuse",
+      "refused": true,
+      "refuse_reason": "DEF-30 技术说明书（doc3_docx 第 1 页）的技术参数表仅列出温度量程、温度精度、湿度量程、湿度精度、供电电压、平均功耗、防护等级、外形尺寸、整机重量、通信协议、响应时间，全文未提及噪音等级。",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": null,
+      "evidence": "",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "difficulty": "陷阱",
+      "latency_s": 3.4,
+      "context_chars": 7899,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.54,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 DEF-30，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，先检索噪音等级定位页码\",\"action\":\"search\",\"args\":{\"query\":\"噪音等级\"}}",
+          "latency_s": 0.93,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，先检索噪音等级定位页码",
+          "action": "search",
+          "args": {
+            "query": "噪音等级"
+          },
+          "observation": "{\"query\": \"噪音等级\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 2.33, \"snippet\": \"防护等级 IP65 - 面板正面\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 1.67, \"snippet\": \"防护等级：IP20，需安装在电控柜内使用。\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 1.67, \"snippet\": \"防护等级 | IP54 | - | 仅室内\"}]}",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"检索未直接命中噪音等级，doc3_docx 只有 1 页，直接读整页原文\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.64,
+          "attempts": 1,
+          "error": "",
+          "thought": "检索未直接命中噪音等级，doc3_docx 只有 1 页，直接读整页原文",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"整页技术参数表中没有噪音等级这一项，确认资料里没有该参数\",\"action\":\"refuse\",\"args\":{\"reason\":\"DEF-30 技术说明书（doc3_docx 第 1 页）的技术参数表仅列出温度量程、温度精度、湿度量程、湿度精度、供电电压、平均功耗、防护等级、外形尺寸、整机重量、通信协议、响应时间，全文未提及噪音等级。\"}}",
+          "latency_s": 1.24,
+          "attempts": 1,
+          "error": "",
+          "thought": "整页技术参数表中没有噪音等级这一项，确认资料里没有该参数",
+          "action": "refuse",
+          "args": {
+            "reason": "DEF-30 技术说明书（doc3_docx 第 1 页）的技术参数表仅列出温度量程、温度精度、湿度量程、湿度精度、供电电压、平均功耗、防护等级、外形尺寸、整机重量、通信协议、响应时间，全文未提及噪音等级。"
+          },
+          "observation": "收口：拒答（DEF-30 技术说明书（doc3_docx 第 1 页）的技术参数表仅列出温度量程、温度精度、湿度量程、湿度精度、供电）",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "符合拒答",
+      "page_verdict": "n/a",
+      "doc_ok": false
+    },
+    {
+      "qid": "Q21",
+      "question": "ABC-200 停机后存放在没有暖气的库房，冬天最低 -15℃，按文档可以吗？它的储存温度范围是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "可以，-15℃ 在储存温度范围内；储存温度：-20℃ ～ 60℃",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "储存温度：-20℃ ～ 60℃。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "储存温度：-20℃ ～ 60℃。",
+      "gold_answer": "-20℃ ～ 60℃，可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "难",
+      "latency_s": 1.7,
+      "context_chars": 5589,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先看文档列表确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.41,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先看文档列表确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页找储存温度范围\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.53,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页找储存温度范围",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面明确给出储存温度 -20℃ ～ 60℃，-15℃ 在其范围内，可以存放\",\"action\":\"answer\",\"args\":{\"value\":\"可以，-15℃ 在储存温度范围内；储存温度：-20℃ ～ 60℃\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"储存温度：-20℃ ～ 60℃。\"}}",
+          "latency_s": 0.77,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面明确给出储存温度 -20℃ ～ 60℃，-15℃ 在其范围内，可以存放",
+          "action": "answer",
+          "args": {
+            "value": "可以，-15℃ 在储存温度范围内；储存温度：-20℃ ～ 60℃",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "储存温度：-20℃ ～ 60℃。"
+          },
+          "observation": "收口：可以，-15℃ 在储存温度范围内；储存温度：-20℃ ～ 60℃ @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q22",
+      "question": "ABC-200 额定输出电流 7.5A，按文档的过载能力，150% 时电流是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "150% 时电流为 11.25A（150% 额定电流持续 60 秒）",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "过载能力：150% 额定电流持续 60 秒，180% 持续 3 秒。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "过载能力：150% 额定电流持续 60 秒，180% 持续 3 秒。",
+      "gold_answer": "11.25A",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "难",
+      "latency_s": 2.1,
+      "context_chars": 5566,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先确认有哪些文档、哪份对应这个型号。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.68,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先确认有哪些文档、哪份对应这个型号。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页找过载能力。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.64,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页找过载能力。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"原文给出过载能力 150% 额定电流，额定 7.5A，150% 即 11.25A。\",\"action\":\"answer\",\"args\":{\"value\":\"150% 时电流为 11.25A（150% 额定电流持续 60 秒）\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"过载能力：150% 额定电流持续 60 秒，180% 持续 3 秒。\"}}",
+          "latency_s": 0.81,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文给出过载能力 150% 额定电流，额定 7.5A，150% 即 11.25A。",
+          "action": "answer",
+          "args": {
+            "value": "150% 时电流为 11.25A（150% 额定电流持续 60 秒）",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "过载能力：150% 额定电流持续 60 秒，180% 持续 3 秒。"
+          },
+          "observation": "收口：150% 时电流为 11.25A（150% 额定电流持续 60 秒） @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q23",
+      "question": "ABC-200 安装时上下需要留出多少散热空间？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "上下留出不小于 100mm 的散热空间",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "变频器应垂直安装于阻燃材质的面板上，上下留出不小于 100mm 的散热空间。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "变频器应垂直安装于阻燃材质的面板上，上下留出不小于 100mm 的散热空间。",
+      "gold_answer": "不小于 100mm",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中",
+      "latency_s": 1.9,
+      "context_chars": 5529,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先确认有哪些文档、各几页，定位该型号对应的文档。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.41,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先确认有哪些文档、各几页，定位该型号对应的文档。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页找散热空间要求。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页找散热空间要求。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"第 3 节安装要求明确写了上下留出不小于 100mm 的散热空间，可直接收口。\",\"action\":\"answer\",\"args\":{\"value\":\"上下留出不小于 100mm 的散热空间\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"变频器应垂直安装于阻燃材质的面板上，上下留出不小于 100mm 的散热空间。\"}}",
+          "latency_s": 0.76,
+          "attempts": 1,
+          "error": "",
+          "thought": "第 3 节安装要求明确写了上下留出不小于 100mm 的散热空间，可直接收口。",
+          "action": "answer",
+          "args": {
+            "value": "上下留出不小于 100mm 的散热空间",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "变频器应垂直安装于阻燃材质的面板上，上下留出不小于 100mm 的散热空间。"
+          },
+          "observation": "收口：上下留出不小于 100mm 的散热空间 @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q24",
+      "question": "ABC-200 的保修期是多久？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "资料中未提及",
+      "citations": [],
+      "terminal": "refuse",
+      "refused": true,
+      "refuse_reason": "ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及保修期或质保期限，资料中无此参数。",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": null,
+      "evidence": "",
+      "gold_answer": "资料中未提及",
+      "gold_page": 1,
+      "answerable": "拒答",
+      "difficulty": "陷阱",
+      "latency_s": 1.9,
+      "context_chars": 5495,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.47,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 ABC-200，先用 list_docs 确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页找保修期\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.64,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页找保修期",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"整页原文中没有出现保修期或质保相关的内容，确认资料里没有该参数\",\"action\":\"refuse\",\"args\":{\"reason\":\"ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及保修期或质保期限，资料中无此参数。\"}}",
+          "latency_s": 0.79,
+          "attempts": 1,
+          "error": "",
+          "thought": "整页原文中没有出现保修期或质保相关的内容，确认资料里没有该参数",
+          "action": "refuse",
+          "args": {
+            "reason": "ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及保修期或质保期限，资料中无此参数。"
+          },
+          "observation": "收口：拒答（ABC-200 使用说明书（doc1_scan 第 1 页）全文未提及保修期或质保期限，资料中无此参数。）",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "符合拒答",
+      "page_verdict": "n/a",
+      "doc_ok": false
+    },
+    {
+      "qid": "Q25",
+      "question": "上位机从 XYZ-1000 的温度寄存器读到原始整数 253，对应多少摄氏度？",
+      "doc_id_expected": "doc2_text",
+      "answer": "25.3℃",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 2,
+          "page_claimed": 2,
+          "evidence": "寄存器数据为有符号 16 位整数，单位 0.1℃。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 2,
+      "evidence": "寄存器数据为有符号 16 位整数，单位 0.1℃。",
+      "gold_answer": "25.3℃",
+      "gold_page": 2,
+      "answerable": "有答案",
+      "difficulty": "难",
+      "latency_s": 3.0,
+      "context_chars": 7492,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句涉及型号 XYZ-1000，先确认有哪些文档及页数，定位该型号对应的设备资料。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.63,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句涉及型号 XYZ-1000，先确认有哪些文档及页数，定位该型号对应的设备资料。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，共 2 页。先检索温度寄存器相关说明。\",\"action\":\"search\",\"args\":{\"query\":\"温度寄存器 原始值 换算\"}}",
+          "latency_s": 1.12,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，共 2 页。先检索温度寄存器相关说明。",
+          "action": "search",
+          "args": {
+            "query": "温度寄存器 原始值 换算"
+          },
+          "observation": "{\"query\": \"温度寄存器 原始值 换算\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 6.47, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定值（寄存器\"}, {\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 1.8, \"snippet\": \"XYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"sco",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"第 2 页提到温度寄存器 0x0000，需读整页看换算规则。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":2}}",
+          "latency_s": 0.64,
+          "attempts": 1,
+          "error": "",
+          "thought": "第 2 页提到温度寄存器 0x0000，需读整页看换算规则。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 2
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 2, \"text\": \"上位机可通过 Modbus RTU 读取当前温度（寄存器 0x0000）与设定值（寄存器\\n0x0001），寄存器数据为有符号 16 位整数，单位 0.1℃。\\n5 注意事项\\n严禁在通电状态下插拔传感器端子；清洁时请使用干布，不得使用有机溶剂；长期停用应断开电\\n源并置于干燥环境。\\n注：本文档为学习用自制样例资料，非任何厂商的正式手册。\\nXYZ-1000 安装与使用说明书 第 2 页\", \"truncated\": false, \"chars\": 190}",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"原文说明寄存器为有符号 16 位整数，单位 0.1℃，故 253 对应 25.3℃。\",\"action\":\"answer\",\"args\":{\"value\":\"25.3℃\",\"doc_id\":\"doc2_text\",\"page\":2,\"evidence\":\"寄存器数据为有符号 16 位整数，单位 0.1℃。\"}}",
+          "latency_s": 0.62,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文说明寄存器为有符号 16 位整数，单位 0.1℃，故 253 对应 25.3℃。",
+          "action": "answer",
+          "args": {
+            "value": "25.3℃",
+            "doc_id": "doc2_text",
+            "page": 2,
+            "evidence": "寄存器数据为有符号 16 位整数，单位 0.1℃。"
+          },
+          "observation": "收口：25.3℃ @ doc2_text p2",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q26",
+      "question": "XYZ-1000 的绝缘电阻指标是在什么测试电压下测得的？",
+      "doc_id_expected": "doc2_text",
+      "answer": "500V DC",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "绝缘电阻 ≥100MΩ MΩ 500V DC"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "绝缘电阻 ≥100MΩ MΩ 500V DC",
+      "gold_answer": "500V DC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中",
+      "latency_s": 2.7,
+      "context_chars": 8027,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 XYZ-1000，先确认有哪些文档及页数，定位该型号对应的文档。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.62,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 XYZ-1000，先确认有哪些文档及页数，定位该型号对应的文档。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，共 2 页。先检索绝缘电阻相关内容定位页码。\",\"action\":\"search\",\"args\":{\"query\":\"绝缘电阻 测试电压\"}}",
+          "latency_s": 0.46,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，共 2 页。先检索绝缘电阻相关内容定位页码。",
+          "action": "search",
+          "args": {
+            "query": "绝缘电阻 测试电压"
+          },
+          "observation": "{\"query\": \"绝缘电阻 测试电压\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 9.33, \"snippet\": \"绝缘电阻 ≥100MΩ MΩ 500V DC\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 5.0, \"snippet\": \"输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\"}, {\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 3.33, \"snippet\": \"供电电压 | 12V DC ～ 2",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"doc2_text 第 1 页片段显示绝缘电阻 ≥100MΩ 与 500V DC，需读整页确认原文表述。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 1.03,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc2_text 第 1 页片段显示绝缘电阻 ≥100MΩ 与 500V DC，需读整页确认原文表述。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"原文表格中绝缘电阻一行为「绝缘电阻 ≥100MΩ MΩ 500V DC」，测试电压为 500V DC。\",\"action\":\"answer\",\"args\":{\"value\":\"500V DC\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"绝缘电阻 ≥100MΩ MΩ 500V DC\"}}",
+          "latency_s": 0.59,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文表格中绝缘电阻一行为「绝缘电阻 ≥100MΩ MΩ 500V DC」，测试电压为 500V DC。",
+          "action": "answer",
+          "args": {
+            "value": "500V DC",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "绝缘电阻 ≥100MΩ MΩ 500V DC"
+          },
+          "observation": "收口：500V DC @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q27",
+      "question": "XYZ-1000 的存储温度范围是在什么条件下给出的？",
+      "doc_id_expected": "doc2_text",
+      "answer": "存储温度 -40℃ ～ 85℃，该范围是在不含电池的条件下给出的",
+      "citations": [
+        {
+          "doc_id": "doc2_text",
+          "file": "doc2_text.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池",
+      "gold_answer": "不含电池",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中",
+      "latency_s": 3.2,
+      "context_chars": 7951,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问题涉及具体型号 XYZ-1000，先列出文档确认该查哪份。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.46,
+          "attempts": 1,
+          "error": "",
+          "thought": "问题涉及具体型号 XYZ-1000，先列出文档确认该查哪份。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"XYZ-1000 对应 doc2_text，先检索存储温度范围。\",\"action\":\"search\",\"args\":{\"query\":\"存储温度范围\"}}",
+          "latency_s": 0.68,
+          "attempts": 1,
+          "error": "",
+          "thought": "XYZ-1000 对应 doc2_text，先检索存储温度范围。",
+          "action": "search",
+          "args": {
+            "query": "存储温度范围"
+          },
+          "observation": "{\"query\": \"存储温度范围\", \"hits\": [{\"doc_id\": \"doc2_text\", \"page\": 1, \"score\": 8.8, \"snippet\": \"存储温度 -40℃ ～ 85℃ ℃ 不含电池\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 3.33, \"snippet\": \"输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\"}, {\"doc_id\": \"doc2_text\", \"page\": 2, \"score\": 1.8, \"snippet\": \"上位机可通过 Modbus RTU 读取当前温",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选片段显示存储温度 -40℃ ～ 85℃ 且注明不含电池，需读整页确认条件表述。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc2_text\",\"page\":1}}",
+          "latency_s": 0.9,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选片段显示存储温度 -40℃ ～ 85℃ 且注明不含电池，需读整页确认条件表述。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc2_text",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc2_text\", \"page\": 1, \"text\": \"XYZ-1000 工业温控器 安装与使用说明书\\n文档编号 XYZ-1000-UM 版本 V1.2 发布日期 2026-03-10\\n1 产品概述\\nXYZ-1000 是一款用于工业现场的智能温度控制器，支持单路 PT100 输入与继电器输出，可独立完\\n成温度采集、显示与开关控制。控制器采用导轨安装方式，适用于配电柜、恒温箱、注塑机辅机等场\\n景。\\n本机默认出厂参数为常温控制模式，首次上电前请确认供电电压与负载容量，避免因接线错误导\\n致设备损坏。\\n2 技术参数\\n参数名称 参数值 单位 备注\\n工作",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面明确：存储温度 -40℃ ～ 85℃，备注为「不含电池」，即该范围是在不含电池条件下给出的。\",\"action\":\"answer\",\"args\":{\"value\":\"存储温度 -40℃ ～ 85℃，该范围是在不含电池的条件下给出的\",\"doc_id\":\"doc2_text\",\"page\":1,\"evidence\":\"存储温度 -40℃ ～ 85℃ ℃ 不含电池\"}}",
+          "latency_s": 1.19,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面明确：存储温度 -40℃ ～ 85℃，备注为「不含电池」，即该范围是在不含电池条件下给出的。",
+          "action": "answer",
+          "args": {
+            "value": "存储温度 -40℃ ～ 85℃，该范围是在不含电池的条件下给出的",
+            "doc_id": "doc2_text",
+            "page": 1,
+            "evidence": "存储温度 -40℃ ～ 85℃ ℃ 不含电池"
+          },
+          "observation": "收口：存储温度 -40℃ ～ 85℃，该范围是在不含电池的条件下给出的 @ doc2_text p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "关键词全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q28",
+      "question": "DEF-30 的湿度精度 ±2%RH 在什么湿度范围内有效？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "±2%RH 在 20% ～ 80%RH 范围内有效",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "湿度精度 | ±2%RH | %RH | 20% ～ 80%RH"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "湿度精度 | ±2%RH | %RH | 20% ～ 80%RH",
+      "gold_answer": "20% ～ 80%RH",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "难",
+      "latency_s": 2.3,
+      "context_chars": 5529,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 DEF-30，先确认有哪些文档、哪份对应这个型号。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.55,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 DEF-30，先确认有哪些文档、哪份对应这个型号。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"doc3_docx 是 DEF-30 温湿度传感器技术说明书，直接读该文档第 1 页。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.66,
+          "attempts": 1,
+          "error": "",
+          "thought": "doc3_docx 是 DEF-30 温湿度传感器技术说明书，直接读该文档第 1 页。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"技术参数表中湿度精度 ±2%RH 的备注为「20% ～ 80%RH」，即该精度在此湿度范围内有效。\",\"action\":\"answer\",\"args\":{\"value\":\"±2%RH 在 20% ～ 80%RH 范围内有效\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"湿度精度 | ±2%RH | %RH | 20% ～ 80%RH\"}}",
+          "latency_s": 1.05,
+          "attempts": 1,
+          "error": "",
+          "thought": "技术参数表中湿度精度 ±2%RH 的备注为「20% ～ 80%RH」，即该精度在此湿度范围内有效。",
+          "action": "answer",
+          "args": {
+            "value": "±2%RH 在 20% ～ 80%RH 范围内有效",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "湿度精度 | ±2%RH | %RH | 20% ～ 80%RH"
+          },
+          "observation": "收口：±2%RH 在 20% ～ 80%RH 范围内有效 @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q29",
+      "question": "DEF-30 的探头可以直接浸水清洗吗？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "不可以，探头不得浸水",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "探头不得浸水，长期在高湿环境使用时建议加装防护罩。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "探头不得浸水，长期在高湿环境使用时建议加装防护罩。",
+      "gold_answer": "不可以",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "中",
+      "latency_s": 2.1,
+      "context_chars": 5519,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 DEF-30，先确认有哪些文档、各几页，定位对应设备文档。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.62,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 DEF-30，先确认有哪些文档、各几页，定位对应设备文档。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"找到 DEF-30 温湿度传感器技术说明书 doc3_docx，共 1 页，直接读整页找探头浸水清洗相关内容。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.85,
+          "attempts": 1,
+          "error": "",
+          "thought": "找到 DEF-30 温湿度传感器技术说明书 doc3_docx，共 1 页，直接读整页找探头浸水清洗相关内容。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"原文安装说明明确写「探头不得浸水」，可直接回答。\",\"action\":\"answer\",\"args\":{\"value\":\"不可以，探头不得浸水\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"探头不得浸水，长期在高湿环境使用时建议加装防护罩。\"}}",
+          "latency_s": 0.62,
+          "attempts": 1,
+          "error": "",
+          "thought": "原文安装说明明确写「探头不得浸水」，可直接回答。",
+          "action": "answer",
+          "args": {
+            "value": "不可以，探头不得浸水",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "探头不得浸水，长期在高湿环境使用时建议加装防护罩。"
+          },
+          "observation": "收口：不可以，探头不得浸水 @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "关键词全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    },
+    {
+      "qid": "Q30",
+      "question": "DEF-30 的响应时间是多少？这个时间是在什么条件下测得的？",
+      "doc_id_expected": "doc3_docx",
+      "answer": "响应时间 ≤8s，测试条件为温度阶跃 63%",
+      "citations": [
+        {
+          "doc_id": "doc3_docx",
+          "file": "doc3_docx.docx",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "响应时间 | ≤8s | s | 温度阶跃 63%"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 4,
+      "tools_used": [
+        "list_docs",
+        "read",
+        "search"
+      ],
+      "page_claimed": 1,
+      "evidence": "响应时间 | ≤8s | s | 温度阶跃 63%",
+      "gold_answer": "≤8s，温度阶跃 63%",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "难",
+      "latency_s": 2.2,
+      "context_chars": 8077,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句提到型号 DEF-30，先看文档列表确认该查哪份文档。\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.45,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句提到型号 DEF-30，先看文档列表确认该查哪份文档。",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"DEF-30 对应 doc3_docx，先检索响应时间相关片段。\",\"action\":\"search\",\"args\":{\"query\":\"响应时间\"}}",
+          "latency_s": 0.57,
+          "attempts": 1,
+          "error": "",
+          "thought": "DEF-30 对应 doc3_docx，先检索响应时间相关片段。",
+          "action": "search",
+          "args": {
+            "query": "响应时间"
+          },
+          "observation": "{\"query\": \"响应时间\", \"hits\": [{\"doc_id\": \"doc3_docx\", \"page\": 1, \"score\": 5.0, \"snippet\": \"响应时间 | ≤8s | s | 温度阶跃 63%\"}, {\"doc_id\": \"doc1_scan\", \"page\": 1, \"score\": 1.67, \"snippet\": \"显示 OC 表示过流，应检查负载是否卡阻或加速时间设置过短；显示 OH 表示过热，应清理风道并检查环境温度；显示 LU 表示母线欠压，应检查输入电源是否缺相。\"}, {\"doc_id\": \"doc2_text\", \"page\": 1, \"sc",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"候选页是 doc3_docx 第1页，读整页确认响应时间数值和测试条件。\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc3_docx\",\"page\":1}}",
+          "latency_s": 0.57,
+          "attempts": 1,
+          "error": "",
+          "thought": "候选页是 doc3_docx 第1页，读整页确认响应时间数值和测试条件。",
+          "action": "read",
+          "args": {
+            "doc_id": "doc3_docx",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc3_docx\", \"page\": 1, \"text\": \"DEF-30 温湿度传感器 技术说明书\\n文档编号 DEF-30-DS　　版本 V1.0　　发布日期 2026-06-02\\n一、产品概述\\nDEF-30 为一体化温湿度变送器，采用数字式 Sensirion 级传感元件，输出 RS-485 数字信号，可直接接入 PLC 或数据采集网关。外壳为 ABS 阻燃材料，适用于机房、仓库、温室等室内环境。\\n二、技术参数表\\n参数名称 | 参数值 | 单位 | 备注\\n温度量程 | -40℃ ～ 80℃ | ℃ | 默认\\n温度精度 | ±0.3℃ | ℃ | 25",
+          "ok_decision": true
+        },
+        {
+          "round": 4,
+          "raw": "{\"thought\":\"页面明确给出响应时间 ≤8s，备注为温度阶跃 63%。\",\"action\":\"answer\",\"args\":{\"value\":\"响应时间 ≤8s，测试条件为温度阶跃 63%\",\"doc_id\":\"doc3_docx\",\"page\":1,\"evidence\":\"响应时间 | ≤8s | s | 温度阶跃 63%\"}}",
+          "latency_s": 0.63,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面明确给出响应时间 ≤8s，备注为温度阶跃 63%。",
+          "action": "answer",
+          "args": {
+            "value": "响应时间 ≤8s，测试条件为温度阶跃 63%",
+            "doc_id": "doc3_docx",
+            "page": 1,
+            "evidence": "响应时间 | ≤8s | s | 温度阶跃 63%"
+          },
+          "observation": "收口：响应时间 ≤8s，测试条件为温度阶跃 63% @ doc3_docx p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（2 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    }
+  ]
+}

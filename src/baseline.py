@@ -264,8 +264,10 @@ def compute_metrics(results: list[dict]) -> dict:
 
 
 # ---------------------------------------------------------------- 主流程
-def load_questions() -> list[dict]:
-    with Q_PATH.open(encoding="utf-8-sig") as f:
+def load_questions(path: Path | None = None) -> list[dict]:
+    """读题库。默认 D9 的 20 题；D15 起可换 eval/testset_v1.csv 的 30 题。"""
+    target = Path(path) if path else Q_PATH
+    with target.open(encoding="utf-8-sig") as f:
         return list(csv.DictReader(f))
 
 
@@ -359,8 +361,8 @@ def run_mode(mode: str, questions: list[dict], pages: dict, cfg: dict, client) -
     }
 
 
-def write_summary(a: dict | None, b: dict | None, path: Path) -> None:
-    lines = ["# D8 基线对照（自动生成）", ""]
+def write_summary(a: dict | None, b: dict | None, path: Path, title: str = "D8 基线对照（自动生成）") -> None:
+    lines = [f"# {title}", ""]
     lines.append("| 指标 | 基线 A（裸问） | 基线 B（给全文） |")
     lines.append("|---|---|---|")
     rows = [
@@ -383,7 +385,16 @@ def main(argv=None) -> int:
     ap.add_argument("--mode", choices=["A", "B", "all"], default="all")
     ap.add_argument("--limit", type=int, default=0, help="只跑前 N 题（调试用）")
     ap.add_argument("--rejudge", action="store_true", help="不调 API，用现有 JSON 里的原始回答按当前判分规则重算")
+    ap.add_argument("--questions", default=str(Q_PATH),
+                    help="题库 CSV（默认 eval/questions_v0.csv；D15 用 eval/testset_v1.csv）")
+    ap.add_argument("--tag", default="",
+                    help="输出文件名后缀：tag=30 → baseline_A_30.json / baseline_summary_30.md，不覆盖 20 题结果")
     args = ap.parse_args(argv)
+
+    q_path = Path(args.questions)
+    if not q_path.is_absolute():
+        q_path = ROOT / q_path
+    suffix = f"_{args.tag}" if args.tag else ""
 
     LOG_DIR.mkdir(exist_ok=True)
     logging.basicConfig(
@@ -407,7 +418,7 @@ def main(argv=None) -> int:
         # 判分规则改了不必重新烧钱调接口：模型原始回答都在 JSON 里，重算即可
         out = {}
         for m in (["A", "B"] if args.mode == "all" else [args.mode]):
-            p = ROOT / "eval" / f"baseline_{m}.json"
+            p = ROOT / "eval" / f"baseline_{m}{suffix}.json"
             data = json.loads(p.read_text(encoding="utf-8"))
             changed = 0
             for r in data["results"]:
@@ -434,16 +445,17 @@ def main(argv=None) -> int:
                 f" | 编造 {mt['hallucination']} 条"
             )
             out[m] = data
-        write_summary(out.get("A"), out.get("B"), ROOT / "eval" / "baseline_summary.md")
-        print("\n" + (ROOT / "eval" / "baseline_summary.md").read_text(encoding="utf-8"))
+        write_summary(out.get("A"), out.get("B"), ROOT / "eval" / f"baseline_summary{suffix}.md",
+                      title=f"基线 A/B（{q_path.stem}）")
+        print("\n" + (ROOT / "eval" / f"baseline_summary{suffix}.md").read_text(encoding="utf-8"))
         return 0
     client = call_llm.build_client(cfg)
-    questions = load_questions()
+    questions = load_questions(q_path)
     if args.limit:
         questions = questions[: args.limit]
     pages = load_doc_pages()
 
-    print(f"题库 {len(questions)} 题 | 模型 {cfg['model']} | temperature=0\n")
+    print(f"题库 {len(questions)} 题（{q_path.name}）| 模型 {cfg['model']} | temperature=0\n")
 
     modes = ["A", "B"] if args.mode == "all" else [args.mode]
     out = {}
@@ -452,7 +464,7 @@ def main(argv=None) -> int:
         started = time.time()
         data = run_mode(m, questions, pages, cfg, client)
         out[m] = data
-        dest = ROOT / "eval" / f"baseline_{m}.json"
+        dest = ROOT / "eval" / f"baseline_{m}{suffix}.json"
         dest.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         mt = data["metrics"]
         print(
@@ -461,8 +473,9 @@ def main(argv=None) -> int:
             f" | 编造 {mt['hallucination']} 条 | 耗时 {time.time()-started:.0f}s\n"
         )
 
-    write_summary(out.get("A"), out.get("B"), ROOT / "eval" / "baseline_summary.md")
-    print("已写出 eval/baseline_summary.md")
+    write_summary(out.get("A"), out.get("B"), ROOT / "eval" / f"baseline_summary{suffix}.md",
+                  title=f"基线 A/B（{q_path.stem}）")
+    print(f"已写出 eval/baseline_summary{suffix}.md")
     return 0
 
 
