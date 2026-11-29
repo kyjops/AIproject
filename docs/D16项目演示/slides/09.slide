@@ -1,0 +1,73 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>三件白做，三件最值</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>docs/D16_复盘.md</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 14 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 18, height: 434 }}>
+        <Box style={{ flex: 1, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#D9534F' }}>白做了</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8' }}>每条都返工过</Text>
+            </Box>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A2230', marginBottom: 4 }}>一个 value 字段通吃判断题</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.4 }}>Q08 证据一字不差，结论却写反；v0.2 四次错三次，多跑一轮消融才排除提示词。</Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>证据：docs/08 F1 · docs/07</Text>
+            </Box>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A2230', marginBottom: 4 }}>人工转录撑着扫描件分数</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.4 }}>关掉兜底，值准确率 94.1% 掉到 64.7%，那份文档五题全废。人力不算能力。</Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>证据：eval/run_v02_no_transcript.json</Text>
+            </Box>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1A2230', marginBottom: 4 }}>调试参数写死正式结果路径</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.4 }}>--limit 3 把 20 题报告覆盖成 3 题。若在恢复前发出去，就是假数据。</Text>
+                <Text style={{ fontSize: 13, color: '#8B97A8', marginTop: 4 }}>证据：docs/08 · prompt_log 09</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, flexDirection: 'column', gap: 8 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+                <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>最值</Text>
+                <Text style={{ fontSize: 14, color: '#8B97A8' }}>换机器后仍然成立</Text>
+            </Box>
+            <Box style={{ background: '#E8EFF8', border: '1px solid #1E4FA8', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 4 }}>先把口径写死，再跑数字</Text>
+                <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>全套只 import 一套判分；换机 3.11→3.13 后判定 20/20 一致，才敢说「+5.9pp 只有一道题」。</Text>
+                <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 4 }}>证据：docs/09_换机实测卡点.md</Text>
+            </Box>
+            <Box style={{ background: '#E8EFF8', border: '1px solid #1E4FA8', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 4 }}>出处由代码锚定，查不到就拒答</Text>
+                <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>编造 2→0、过度拒答 5→0。但同时写明「29 题都在第 1 页」，没把这机制说成已验证。</Text>
+                <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 4 }}>证据：src/extract.py 闸门与锚定</Text>
+            </Box>
+            <Box style={{ background: '#E8EFF8', border: '1px solid #1E4FA8', borderRadius: 6, padding: 12, flex: 1 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 4 }}>到题库外去找失败</Text>
+                <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>10 道探针，压出跨文档单出处、只抄不算，还发现判分自己错了 3 条。</Text>
+                <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 4 }}>证据：eval/probes_v1.csv · docs/08</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '12px 22px', marginTop: 12, height: 66 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.4 }}>
+            站住的不是 100%，是「100% 怎么算出来的、别人能不能重跑出同一个判定」。
+        </Text>
+    </Box>
+
+    <Box style={{ height: 24, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>09</Text>
+    </Box>
+</Slide>

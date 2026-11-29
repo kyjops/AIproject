@@ -1,0 +1,75 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>九条限制里，四条现在就会咬人</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>README 已知限制 · 按会不会咬人排序</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 16 }} />
+
+    <Table
+        style={{ width: '100%', height: 348 }}
+        defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+        defaultCellStyle={{
+            border: {
+                left: { width: 1, color: '#E5E7EB' },
+                right: { width: 1, color: '#E5E7EB' },
+                top: { width: 1, color: '#E5E7EB' },
+                bottom: { width: 1, color: '#E5E7EB' },
+            },
+            padding: 12,
+        }}
+        cells={[
+            [
+                { text: '限制', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                { text: '具体表现（都有实测数字）', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                { text: '绕过办法', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+            ],
+            [
+                { text: '1 没有 OCR', textStyle: { bold: true, color: '#D9534F' } },
+                '关掉人工转录兜底，值准确率从 94.1% 掉到 64.7%，扫描件那份文档五题全废',
+                '只用文本版 PDF；扫描件自己转录',
+            ],
+            [
+                { text: '2 题库太窄', textStyle: { bold: true }, cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+                { text: '30 题里 29 道答案在第 1 页；多数问句直接含参数名，等于把答案位置也告诉它了', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+                { text: '换一份 5 页以上的手册重测，数字一定会掉', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+            ],
+            [
+                { text: '3 出处机制没被考验', textStyle: { bold: true } },
+                '只有 1 道题答案在第 2 页；证据锚定 0 次纠正过页码——机制是对的，但没被真正逼过',
+                '把答案放到第 3 页之后，再看它锚不锚得住',
+            ],
+            [
+                { text: '4 旋转文字倒序', textStyle: { bold: true }, cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+                { text: 'pdfplumber 0.11.11 把逆时针 90° 读成 09WCC，顺时针正常；同一页两种方向无法同时读对', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+                { text: '侧排页先转正；仓库有复现脚本可先验证', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } },
+            ],
+        ]}
+    />
+
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 14, height: 84 }}>
+        <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 6, padding: '12px 20px' }}>
+            <Text style={{ fontSize: 18, color: '#FFFFFF', lineHeight: 1.45 }}>
+                这四条不是「以后优化」，是别人现在拿去用就会踩的坑。另外五条写在 README 里。
+            </Text>
+        </Box>
+        <Box style={{ width: 360, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: '12px 18px' }}>
+            <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>
+                第 4 条是这两天才发现的，已提交 issue 与复现脚本。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ height: 24, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>08</Text>
+    </Box>
+</Slide>

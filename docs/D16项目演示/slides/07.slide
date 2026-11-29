@@ -1,0 +1,93 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>涨的那 5.9pp，代价是 7.4 倍</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>docs/08_失败案例集.md</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 16 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 20, height: 400 }}>
+        <Box style={{ width: 404, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ flexDirection: 'row', gap: 12, flex: 1 }}>
+                <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.1 }}>6,772</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 4 }}>字符 / 题（累计输入）</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.1 }}>3.5</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 4 }}>轮工具调用（平均）</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', gap: 12, flex: 1 }}>
+                <Box style={{ flex: 1, background: '#E8EFF8', borderRadius: 6, padding: 14 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1.1 }}>7.4×</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 4 }}>相对单次问答的输入量</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+                    <Text style={{ fontSize: 44, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.1 }}>3.5s</Text>
+                    <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 4 }}>单题耗时（含 3.5 次调用）</Text>
+                </Box>
+            </Box>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 14, height: 108 }}>
+                <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.5 }}>
+                    开销来自「每轮重发全部历史」。把 `--max-rounds` 降到 3 能省三分之一，代价是跨表题更容易提前收口。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>30 题里压出 21 条失败，分四类</Text>
+                <Text style={{ fontSize: 15, color: '#8B97A8' }}>D13 题库外另有 10 道探针</Text>
+            </Box>
+            <Table
+                style={{ width: '100%', height: 268 }}
+                defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+                defaultCellStyle={{
+                    border: {
+                        left: { width: 1, color: '#E5E7EB' },
+                        right: { width: 1, color: '#E5E7EB' },
+                        top: { width: 1, color: '#E5E7EB' },
+                        bottom: { width: 1, color: '#E5E7EB' },
+                    },
+                    padding: 10,
+                }}
+                cells={[
+                    [
+                        { text: '类别', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '条数', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '典型表现', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                    ],
+                    ['没检索到', '5', '答案在页里，模型却说没有'],
+                    [{ text: '检索到但答错', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '8', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '表格读错列、条件漏读', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }],
+                    ['格式错', '6', '全角逗号、单位盲、极性漏判'],
+                    [{ text: '编造', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '2', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '文档里没有的值也给了', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }],
+                ]}
+            />
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D9534F', borderRadius: 6, padding: 12, marginTop: 10, height: 72 }}>
+                <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>
+                    这 6 条「格式错」里有 <span style={{ fontWeight: 'bold', color: '#D9534F' }}>3 条是判分自己错</span>：全角逗号切断比对、只比数字不比单位、没查极性。
+                </Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '14px 22px', marginTop: 14, height: 74 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            判分写错比模型答错更危险：它把错的记成对的，而且没人会再翻原始 JSON 去核。
+        </Text>
+    </Box>
+
+    <Box style={{ height: 24, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>07</Text>
+    </Box>
+</Slide>

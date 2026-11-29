@@ -1,0 +1,74 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>100% 里，只有 17 道题算证据</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>按「基线 A 能否蒙对」分层</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 16 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 20, height: 156 }}>
+        <Box style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 20, background: '#E8EFF8', borderRadius: 6, padding: '16px 24px' }}>
+            <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.1 }}>17/17</Text>
+            <Box style={{ flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C' }}>Agent 答对</Text>
+                <Text style={{ fontSize: 17, color: '#4A5568' }}>这 17 道必须打开文档才答得出</Text>
+            </Box>
+        </Box>
+        <Box style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 20, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: '16px 24px' }}>
+            <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#8B97A8', lineHeight: 1.1 }}>0/17</Text>
+            <Box style={{ flexDirection: 'column', gap: 4 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#4A5568' }}>基线 A 答对</Text>
+                <Text style={{ fontSize: 17, color: '#4A5568' }}>同一批题，不给文档</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 14, marginTop: 16, height: 236 }}>
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 16 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#4A5568' }}>可蒙题</Text>
+                <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#4A5568' }}>9</Text>
+            </Box>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 8 }}>
+                基线 A 也是 100%。不看文档也能答对，Agent 答对<span style={{ color: '#D9534F' }}>不构成证据</span>。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#E8EFF8', border: '1px solid #1E4FA8', borderRadius: 6, padding: 16 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#0E3F8C' }}>依赖文档题</Text>
+                <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#0E3F8C' }}>17</Text>
+            </Box>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 8 }}>
+                A 0%、Agent 100%。这才说明检索真的把文档读进去了，是这次唯一能拿出手的证据。
+            </Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 16 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#4A5568' }}>拒答题</Text>
+                <Text style={{ fontSize: 30, fontWeight: 'bold', color: '#4A5568' }}>4</Text>
+            </Box>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5, marginTop: 8 }}>
+                三套系统都是 100%。考的是「文档里没有」这件事能不能自己判断出来，不考检索。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '14px 22px', marginTop: 16, height: 74 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            剩下 13 道换成任何有常识的模型都能过。汇报成绩时把它们剔出去，100% 才站得住。
+        </Text>
+    </Box>
+
+    <Box style={{ height: 24, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>06</Text>
+    </Box>
+</Slide>

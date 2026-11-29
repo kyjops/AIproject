@@ -1,0 +1,70 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>三套系统，同一批题</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>docs/10_评测报告.md</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 18 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 20, height: 372 }}>
+        <Box style={{ width: 748 }}>
+            <Table
+                style={{ width: '100%', height: 318 }}
+                defaultTextStyle={{ fontSize: 17, textAlign: 'center', color: '#1A2230' }}
+                defaultCellStyle={{
+                    border: {
+                        left: { width: 1, color: '#E5E7EB' },
+                        right: { width: 1, color: '#E5E7EB' },
+                        top: { width: 1, color: '#E5E7EB' },
+                        bottom: { width: 1, color: '#E5E7EB' },
+                    },
+                    padding: 10,
+                }}
+                cells={[
+                    [
+                        { text: '系统', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '值准确率', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '出处', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '拒答', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                        { text: '卷别', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 10 } },
+                    ],
+                    [{ text: 'A 只给问题', textStyle: { bold: true } }, '34.6%', '—', '50.0%', '30 题'],
+                    [{ text: 'B 全文塞上下文', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '96.2%', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '—', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '100%', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }, { text: '30 题', cellStyle: { background: { color: '#F7F9FC' }, padding: 10 } }],
+                    [{ text: 'v0.2 按页检索', textStyle: { bold: true } }, '94.1%', '100%', '100%', '20 题'],
+                    [{ text: 'v1 Agent', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' }, padding: 10 } }, { text: '100%', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' }, padding: 10 } }, { text: '100%', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' }, padding: 10 } }, { text: '100%', textStyle: { bold: true, color: '#0E3F8C' }, cellStyle: { background: { color: '#E8EFF8' }, padding: 10 } }, { text: '30 题', cellStyle: { background: { color: '#E8EFF8' }, padding: 10 } }],
+                ]}
+            />
+            <Text style={{ fontSize: 14, color: '#8B97A8', marginTop: 8, lineHeight: 1.4 }}>v0.2 是 17 道有答案题的旧卷；A/B 与 v1 是 30 题新卷，26 道有答案</Text>
+        </Box>
+
+        <Box style={{ flex: 1, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 16, flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#4A5568', marginBottom: 6 }}>100% 只比 v0.2 高 5.9pp</Text>
+                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>换算成题数是 <span style={{ fontWeight: 'bold', color: '#1E4FA8' }}>1 道</span>（Q08）。v0.2 四次重跑错三次、v1 四次全对，落在波动区间内，不能声称 v1 更好。</Text>
+            </Box>
+            <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 16, flex: 1 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#4A5568', marginBottom: 6 }}>真正的对手不是 A，是 B</Text>
+                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>把全文塞进上下文就有 96.2%。检索系统的增量只有 3.8pp，所以必须按分层再看一遍。</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '14px 22px', marginTop: 16, height: 74 }}>
+        <Text style={{ fontSize: 19, color: '#FFFFFF', lineHeight: 1.5 }}>
+            比「100%」更该被记住的是这组差值：A 34.6 → B 96.2 → v1 100，每一档都要能说出是谁挣的。
+        </Text>
+    </Box>
+
+    <Box style={{ height: 24, marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>05</Text>
+    </Box>
+</Slide>

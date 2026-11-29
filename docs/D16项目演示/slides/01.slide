@@ -1,0 +1,30 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+    <Box style={{ position: 'absolute', top: 6, left: 0, width: 1280, height: 132, background: '#F0F5FC' }} />
+
+    <Box style={{ flexDirection: 'column', flex: 1, justifyContent: 'center', gap: 20, paddingLeft: 8 }}>
+        <Text style={{ fontSize: 15, color: '#3D7BD9', letterSpacing: 3 }}>AI AGENT 开发入门 · 第 4 周交付 · D16</Text>
+        <Text style={{ fontSize: 76, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.15 }}>
+            抽取，并且说清出处
+        </Text>
+        <Text style={{ fontSize: 24, color: '#4A5568', fontFamily: 'Georgia, "Times New Roman", serif', letterSpacing: 0.5 }}>
+            Traceable Parameter Extraction from Device Manuals
+        </Text>
+        <Box style={{ width: 96, height: 3, background: '#1E4FA8', marginTop: 6 }} />
+        <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.6, marginTop: 6 }}>
+            30 题评测 · 基线 A/B 同卷对照 · 换台机器能重跑的仓库
+        </Text>
+    </Box>
+
+    <Box style={{ borderTop: '1px solid #D6DCE5', paddingTop: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>汇报人 kyjops（GitHub）· github.com/kyjops/AIproject</Text>
+        <Text style={{ fontSize: 15, color: '#1E4FA8' }}>2026-11-29</Text>
+    </Box>
+</Slide>

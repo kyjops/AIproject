@@ -1,0 +1,79 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>先说清什么算成功，再谈分数</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>D2 问题定义卡 · 六栏</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 20 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 24, height: 412 }}>
+        <Box style={{ width: 500, flexDirection: 'column', gap: 12 }}>
+            <Box style={{ background: '#F0F5FC', borderRadius: 6, border: '1px solid #D6DCE5', padding: 16 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', marginBottom: 8 }}>输入：只接这四种问题</Text>
+                <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>
+                    3–8 份设备文档，每份 1–2 页；只回答参数值、范围、条件是、有没有这四类。
+                    <br />
+                    <span style={{ color: '#D9534F' }}>不收</span>图片、截图、多轮追问——这三样都没有可核验的出处。
+                </Text>
+            </Box>
+            <Box style={{ background: '#F0F5FC', borderRadius: 6, border: '1px solid #D6DCE5', padding: 16 }}>
+                <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', marginBottom: 8 }}>输出：四元组，缺一项即不合格</Text>
+                <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>
+                    found / answer / page / evidence：有没有、值多少、在第几页、原文哪一句。
+                    <br />
+                    查不到就写「资料中未提及」，<span style={{ fontWeight: 'bold' }}>不许编</span>。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, flexDirection: 'column' }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8', marginBottom: 8 }}>五个数，各有分子分母</Text>
+            <Table
+                style={{ width: '100%', height: 336 }}
+                defaultTextStyle={{ fontSize: 18, textAlign: 'left', color: '#1A2230' }}
+                defaultCellStyle={{
+                    border: {
+                        left: { width: 1, color: '#E5E7EB' },
+                        right: { width: 1, color: '#E5E7EB' },
+                        top: { width: 1, color: '#E5E7EB' },
+                        bottom: { width: 1, color: '#E5E7EB' },
+                    },
+                    padding: 12,
+                }}
+                cells={[
+                    [
+                        { text: '指标', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                        { text: '怎么算', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                        { text: '底线', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                        { text: '实测', textStyle: { bold: true, color: '#FFFFFF' }, cellStyle: { background: { color: '#1E4FA8' }, padding: 12 } },
+                    ],
+                    ['值准确率', '判对 / 26 道有答案题', '≥70%', { text: '100%', textStyle: { bold: true, color: '#1E4FA8' } }],
+                    [{ text: '出处正确率', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '预测页 = 标准页 / 26', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '≥90%', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '100%', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }],
+                    ['拒答正确率', '4 道无答案题判对 / 4', '100%', { text: '100%', textStyle: { bold: true, color: '#1E4FA8' } }],
+                    [{ text: '编造', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '该拒答却给了值', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '0 条', cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }, { text: '0 条', textStyle: { bold: true, color: '#1E4FA8' }, cellStyle: { background: { color: '#F7F9FC' }, padding: 12 } }],
+                    ['可复现', '别人跑出的判定与仓库一致', '0 差异', { text: '20/20', textStyle: { bold: true, color: '#1E4FA8' } }],
+                ]}
+            />
+            <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 8 }}>底线只有 70% 来自任务书，其余四条是自定承诺</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '16px 22px', marginTop: 18, height: 92 }}>
+        <Text style={{ fontSize: 20, color: '#FFFFFF', lineHeight: 1.5 }}>
+            基线 A 34.6%、B 96.2% 必须和 100% 一起报。只报 100%，说不清它是检索挣来的，还是题目太容易。
+        </Text>
+    </Box>
+
+    <Box style={{ height: 28, marginTop: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>kyjops/AIproject</Text>
+        <Text style={{ fontSize: 14, color: '#1E4FA8' }}>02</Text>
+    </Box>
+</Slide>

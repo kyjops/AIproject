@@ -1,0 +1,68 @@
+<Slide style={{
+    width: '1280px',
+    height: '720px',
+    padding: '36px 40px 40px 40px',
+    background: '#FFFFFF',
+    fontFamily: '"Microsoft YaHei", "PingFang SC", sans-serif',
+    position: 'relative',
+}}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 6, background: '#1E4FA8' }} />
+
+    <Box style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', height: 44 }}>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>交接：克隆后五分钟跑出一道题</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>README 五步</Text>
+    </Box>
+    <Box style={{ width: '100%', height: 1, background: '#D6DCE5', marginTop: 12, marginBottom: 22 }} />
+
+    <Box style={{ flexDirection: 'row', gap: 12, height: 172 }}>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#3D7BD9' }}>01</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginTop: 2, marginBottom: 6 }}>克隆</Text>
+            <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>git clone，进空目录，不要在有 .venv 的旧目录里覆盖</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#3D7BD9' }}>02</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginTop: 2, marginBottom: 6 }}>建环境</Text>
+            <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>建 venv，装 requirements.txt（全部 == 锁死）</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#3D7BD9' }}>03</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginTop: 2, marginBottom: 6 }}>配 Key</Text>
+            <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>复制 .env.example 成 .env，填三项，不进仓库</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#3D7BD9' }}>04</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginTop: 2, marginBottom: 6 }}>放数据</Text>
+            <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>把 PDF/docx 放进 data/raw，或直接用自带的三份样例</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#E8EFF8', border: '1px solid #1E4FA8', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>05</Text>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginTop: 2, marginBottom: 6 }}>跑一道</Text>
+            <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.4 }}>extract.py 单题，看到值、页码、证据三样齐</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ flexDirection: 'row', gap: 14, marginTop: 18, height: 150 }}>
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 6 }}>三个可回退的版本</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>v1.0 抽取管线 · v1.1 修完换机卡点 · v1.2 扩到 30 题。每个 tag 都对应一份能跑的结果。</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', marginBottom: 6 }}>六条待办，写在案上</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>拆 value/conclusion 分别判分 · 判断题自检 · 是非题扩到 6 道 · 接 OCR · citations 改列表 · 判分带单位。</Text>
+        </Box>
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D9534F', borderRadius: 6, padding: 14 }}>
+            <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#D9534F', marginBottom: 6 }}>还差两件，说在明处</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>issue 待提交 · 换机实测还差一位同门。这两件都不影响现在克隆可用。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ background: '#0E3F8C', borderRadius: 6, padding: '18px 24px', marginTop: 20, height: 96 }}>
+        <Text style={{ fontSize: 24, color: '#FFFFFF', lineHeight: 1.3 }}>
+            github.com/kyjops/AIproject
+        </Text>
+        <Text style={{ fontSize: 17, color: '#C9D8EE', marginTop: 6 }}>
+            台上讲的每个数字，都能在仓库里找到出处：文件名、字段、或那一次 commit。
+        </Text>
+    </Box>
+</Slide>
