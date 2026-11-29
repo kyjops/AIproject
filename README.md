@@ -268,7 +268,7 @@ python src/check.py eval/run_v1.json
 | 6 | 判断题靠框架运气 | Q08「-40℃ 能存放吗」在 v0.2 里 6 次错 5 次，v1 里 4 次全对，但原因是「先读整页再整句作答」，不是针对性修复 | 看到「能不能 / 是否」类问题，明确要求它把结论单独说出来 |
 | 7 | 成本 7.4 倍 | 每轮重发全部历史，单题 6,772 字符、3.5 次调用、约 3.5 秒 | 减少轮数（`--max-rounds 3`）或只跑必要题 |
 | 8 | 判分有单位盲区 | `numbers()` 只比数字不比单位，`7.5 kW` 会命中 gold 里的 `7.5A` | 关键题人工核对 `verdict` |
-| 9 | **旋转文字读出来是倒序** | pdfplumber 0.11.11 按 `top` 升序拼字，逆时针 90° 的文字顺序被读反（`CCW90` → `09WCC`），顺时针 90° 正常；`char_dir_rotated` 只能二选一，同一页两种方向无法同时读对 | 侧排 / 竖排页先转成正常朝向再抽；复现见 `tools/repro_upstream_pdfplumber_rotated.py` |
+| 9 | **旋转文字读出来是倒序** | pdfplumber 0.11.11 按 `top` 升序拼字，逆时针 90° 的文字顺序被读反（`CCW90` → `09WCC`），顺时针 90° 正常；`char_dir_rotated` 只能二选一，同一页两种方向无法同时读对 | 侧排 / 竖排页先转成正常朝向再抽；复现已提上游 [pdfplumber#1445](https://github.com/jsvine/pdfplumber/issues/1445)，本地脚本 `tools/repro_upstream_pdfplumber_rotated.py` |
 
 每条限制的原始证据在 `docs/08_失败案例集.md`；未闭环的已转成 6 条待办（T1–T6）。
 

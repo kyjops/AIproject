@@ -1,7 +1,8 @@
 # D4 第一个 GitHub issue
 
 > 目标仓库：https://github.com/jsvine/pdfplumber（就是 D3 里 fork 下来跑通的那个）
-> 状态：**正文已备好，等你点提交**。提交后把链接填到第五节，维护者回复记到第六节。
+> **已提交 → #1445**：https://github.com/jsvine/pdfplumber/issues/1445
+> 状态：`open` · label `bug` · 0 条回复（核对时间 2026-11-29 16:35，经 GitHub API 查得 `state=open`、`comments=0`）
 > 复现脚本：`tools/repro_upstream_pdfplumber_rotated.py`，跑一次就出对照表。
 
 ---
@@ -82,21 +83,22 @@ CW90     -90 deg (clockwise)          CW90       09WC
 
 ---
 
-## 五、提交步骤（大约 2 分钟）
+## 五、提交步骤（已完成，留档备查）
 
-正文已单独抽成一个干净文件 **`docs/D4_issue_body.md`**（只有正文，没有外层围栏和本文件的说明），打开它 `Ctrl+A` / `Ctrl+C` 全选复制即可，不用再手动挑范围。
+**结果：#1445 已提交** — https://github.com/jsvine/pdfplumber/issues/1445
+
+正文单独放在 **`docs/D4_issue_body.md`**（单一来源，只有正文，无外层围栏），提交时是打开它 `Ctrl+A` / `Ctrl+C` 全选粘贴，不用手动挑范围。
+
+实际操作走的六步（留作以后提第二个 issue 的模板）：
 
 1. 打开 https://github.com/jsvine/pdfplumber/issues/new/choose → 选 **Bug report**
 2. 标题：复制第二节那一行
 3. 正文框里**预填的是模板提示文字**（`*A clear and concise description of what the bug is.*` 那些），要整段换掉：先点进正文框，`Ctrl+A` 全选，`Delete` 清空
 4. 打开 `docs/D4_issue_body.md`，`Ctrl+A` 全选 → `Ctrl+C` → 粘进正文框。检查第一行是 `### Describe the bug`、最后一行是 `instead.`
-5. 不用管右侧 **Labels**（非协作者没有打标签权限，下拉是灰的或没有），维护者会自己打
-6. 点右下 **Create**
-7. 把浏览器地址栏的 URL 填到这里 → **链接：`（待提交后回填）`**
+5. 不用管右侧 **Labels**（非协作者没有打标签权限）；实际结果是模板自带 `bug` 标签，提交后自动带上
+6. 点右下 **Create** → 地址栏变成 `.../issues/1445`
 
 > 为什么不在自己仓库提：D4 的两项要求「先搜后提」和「维护者能看懂、能复现」都指向第三方维护者，提给自己等于自问自答。自己仓库的 issue 可以另提一条记 T1–T6 待办，但那只能补门检 1 ④ 的字面，不能替代 D4。
-
-> 若 GitHub 提示「A issue with this title already exists」，说明撞了别人的标题，在标题后面加个 `(minimal repro)` 再提交。
 
 ## 六、维护者回复记录
 
@@ -104,7 +106,8 @@ CW90     -90 deg (clockwise)          CW90       09WC
 
 | 日期 | 谁 | 内容 | 我的处理 |
 |---|---|---|---|
-| | | | |
+| 2026-11-29 16:34 | kyjops（我） | 提交 #1445，模板自动带 `bug` 标签，`state=open` | 无需动作 |
+| — | — | 截至 2026-11-29 16:35 仍 0 条回复（API `comments=0`） | 不催、不 @、不重复提 |
 
 ## 七、如果被回「用 `char_dir_rotated="btt"` 就行」，用这段追评
 
