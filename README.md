@@ -156,6 +156,24 @@ python src/baseline.py --mode all        # 基线 A/B 两组 → baseline_A.json
 python src/check_gold.py --source-dir data/raw   # 校验人工标注表
 ```
 
+跑 D15 的 30 题（换题库，结果写到新文件，不动 20 题的正式结果）：
+
+```bash
+python tools/build_testset_v1.py                                  # 生成 eval/testset_v1.csv
+python src/check_testset.py                                       # 校验题库
+python src/baseline.py --questions eval/testset_v1.csv --tag 30   # 基线 A/B 在 30 题上重跑
+python src/agent.py --questions eval/testset_v1.csv --out eval/run_v1_30q.json
+python src/analyze_testset.py --md eval/report_30q_stats.md        # 分层分析
+```
+
+门检要「随机抽 5 题现场跑」时用这条（固定种子，任何人跑抽到同一批）：
+
+```bash
+python src/agent.py --questions eval/testset_v1.csv --sample 5 --out eval/run_30q_sample5.json --show-trace
+```
+
+（写成一行：Windows 的 cmd 不认 `\` 续行，照抄多行会报错。）
+
 每个脚本都能单独跑，互不依赖；**只有 `src/agent.py` 无参数运行会覆盖正式结果**，其余都有各自的输出文件。
 
 > 【跑完 `git status` 会变脏，这是正常的】全量跑会重写 `eval/run_v1.json` 和 `eval/run_v1_summary.md`。
