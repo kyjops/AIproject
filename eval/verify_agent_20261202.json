@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "version": "v1",
+    "date": "2026-12-02",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com",
+    "temperature": 0,
+    "max_rounds": 5,
+    "ablate": "无",
+    "questions_file": "eval/questions_v0.csv",
+    "sample": 0,
+    "seed": null,
+    "n_questions": 1,
+    "n_answerable": 1,
+    "n_refusable": 0,
+    "docs": [
+      {
+        "doc_id": "doc1_scan",
+        "pages": 1,
+        "source": "human_transcript",
+        "needs_ocr": true
+      },
+      {
+        "doc_id": "doc2_text",
+        "pages": 2,
+        "source": "text_layer",
+        "needs_ocr": false
+      },
+      {
+        "doc_id": "doc3_docx",
+        "pages": 1,
+        "source": "docx_blocks",
+        "needs_ocr": false
+      }
+    ],
+    "tools": [
+      "list_docs",
+      "search",
+      "read",
+      "extract"
+    ],
+    "citation_rule": "answer 里的 page 不直接采信；把 evidence 锚回原文得到最终页码，锚不上则不收口、把原因回给模型重来",
+    "judge_rule": "复用 src/baseline.py，与 D8 / v0.2 完全一致",
+    "note": "extract 工具直接调用 D10 的 extract.extract_answer，所以值准确率的增量不来自抽取能力，而来自路由与多轮纠错"
+  },
+  "metrics": {
+    "value_acc": 100.0,
+    "value_correct": 1,
+    "value_partial": 0,
+    "value_wrong": 0,
+    "over_refusal": 0,
+    "page_acc": 100.0,
+    "page_correct": 1,
+    "refusal_acc": 0.0,
+    "refusal_correct": 0,
+    "hallucination": 0,
+    "errors": 0,
+    "answered": 1,
+    "refused": 0,
+    "forced_refusal": 0,
+    "avg_rounds": 3.0,
+    "max_rounds_used": 3,
+    "rounds_ge4": 0,
+    "doc_route_acc": 100.0,
+    "doc_route_n": 1,
+    "total_prompt_chars": 5479,
+    "avg_prompt_chars_per_q": 5479.0,
+    "avg_prompt_chars_per_call": 1826.3,
+    "rounds_hist": {
+      "3": 1
+    }
+  },
+  "results": [
+    {
+      "qid": "Q01",
+      "question": "ABC-200 变频器的输入电压是多少？",
+      "doc_id_expected": "doc1_scan",
+      "answer": "三相 380V AC ±15%，频率 50Hz / 60Hz",
+      "citations": [
+        {
+          "doc_id": "doc1_scan",
+          "file": "doc1_scan.pdf",
+          "page": 1,
+          "page_claimed": 1,
+          "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。"
+        }
+      ],
+      "terminal": "answer",
+      "refused": false,
+      "refuse_reason": "",
+      "forced": false,
+      "rounds": 3,
+      "tools_used": [
+        "list_docs",
+        "read"
+      ],
+      "page_claimed": 1,
+      "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。",
+      "gold_answer": "三相 380V AC",
+      "gold_page": 1,
+      "answerable": "有答案",
+      "difficulty": "简单",
+      "latency_s": 1.8,
+      "context_chars": 5479,
+      "trace": [
+        {
+          "round": 1,
+          "raw": "{\"thought\":\"问句出现型号 ABC-200，先确认该查哪份文档\",\"action\":\"list_docs\",\"args\":{}}",
+          "latency_s": 0.67,
+          "attempts": 1,
+          "error": "",
+          "thought": "问句出现型号 ABC-200，先确认该查哪份文档",
+          "action": "list_docs",
+          "args": {},
+          "observation": "{\"docs\": [{\"doc_id\": \"doc1_scan\", \"file\": \"doc1_scan.pdf\", \"pages\": 1, \"title\": \"ABC-200 通用变频器 使用说明书\", \"readable\": true, \"needs_ocr\": true, \"source\": \"human_transcript\"}, {\"doc_id\": \"doc2_text\", \"file\": \"doc2_text.pdf\", \"pages\": 2, \"title\": \"XYZ-1000 工业温控器 安装与使用说明书\", \"readable\": true, \"needs_ocr\": f",
+          "ok_decision": true
+        },
+        {
+          "round": 2,
+          "raw": "{\"thought\":\"ABC-200 对应 doc1_scan，只有 1 页，直接读整页\",\"action\":\"read\",\"args\":{\"doc_id\":\"doc1_scan\",\"page\":1}}",
+          "latency_s": 0.42,
+          "attempts": 1,
+          "error": "",
+          "thought": "ABC-200 对应 doc1_scan，只有 1 页，直接读整页",
+          "action": "read",
+          "args": {
+            "doc_id": "doc1_scan",
+            "page": 1
+          },
+          "observation": "{\"doc_id\": \"doc1_scan\", \"page\": 1, \"text\": \"ABC-200 通用变频器 使用说明书\\n\\n文档编号 ABC-200-UM   版本 V2.0   发布 2026-05-18\\n\\n1 产品简介\\n\\nABC-200 系列变频器用于三相异步电机的调速控制，支持 V/F 控制与无速度传感器矢量控制，内置 PID 与多段速功能，适用于风机、水泵、传送带等负载。\\n\\n2 主要技术参数\\n\\n输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\\n\\n输出频率范围：0.00 ～ 400.00Hz，分辨率 0.01Hz。\\n\\n额定输出电流",
+          "ok_decision": true
+        },
+        {
+          "round": 3,
+          "raw": "{\"thought\":\"页面原文明确给出输入电压\",\"action\":\"answer\",\"args\":{\"value\":\"三相 380V AC ±15%，频率 50Hz / 60Hz\",\"doc_id\":\"doc1_scan\",\"page\":1,\"evidence\":\"输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。\"}}",
+          "latency_s": 0.74,
+          "attempts": 1,
+          "error": "",
+          "thought": "页面原文明确给出输入电压",
+          "action": "answer",
+          "args": {
+            "value": "三相 380V AC ±15%，频率 50Hz / 60Hz",
+            "doc_id": "doc1_scan",
+            "page": 1,
+            "evidence": "输入电压：三相 380V AC ±15%，频率 50Hz / 60Hz。"
+          },
+          "observation": "收口：三相 380V AC ±15%，频率 50Hz / 60Hz @ doc1_scan p1",
+          "ok_decision": true
+        }
+      ],
+      "verdict": "correct",
+      "verdict_note": "数值全部命中（1 个）",
+      "page_verdict": "correct",
+      "doc_ok": true
+    }
+  ]
+}
