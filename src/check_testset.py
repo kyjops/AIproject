@@ -16,7 +16,7 @@
     python src/check_testset.py
     python src/check_testset.py --csv eval/testset_v1.csv --source-dir data/raw
 
-退出码：0 = 全部通过；1 = 有 FAIL
+退出码：0 = 全部通过；1 = 有 FAIL；2 = 缺依赖，原文核对未真正执行（不算通过）
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from check_gold import norm, page_text, value_traceable  # noqa: E402
+from check_gold import MissingDependency, norm, page_text, value_traceable  # noqa: E402
 
 DEFAULT_CSV = ROOT / "eval" / "testset_v1.csv"
 
@@ -94,6 +94,7 @@ def main(argv=None) -> int:
 
     fails: list[str] = []
     warns: list[str] = []
+    deps_missing: set[str] = set()
     stats: dict[str, dict[str, int]] = defaultdict(
         lambda: {"total": 0, "answerable": 0, "refusal": 0, "derived": 0})
     seen_qid: dict[str, int] = {}
@@ -185,7 +186,11 @@ def main(argv=None) -> int:
         if not doc_path.exists():
             warns.append(f"第 {idx} 行（{qid}）：找不到原文档 {doc_path}")
             continue
-        text, why = page_text(doc_path, page)
+        try:
+            text, why = page_text(doc_path, page)
+        except MissingDependency as exc:
+            deps_missing.add(str(exc))
+            continue
         if text is None:
             warns.append(f"第 {idx} 行（{qid}）：{why}")
         elif not text.strip():
@@ -217,6 +222,13 @@ def main(argv=None) -> int:
     for r in rows:
         by_batch[(r.get("batch") or "?").strip()] += 1
     print("按批次：" + " / ".join(f"{k} {v} 题" for k, v in sorted(by_batch.items())))
+
+    if deps_missing:
+        print("\n[FAIL] 原文核对没有真正执行 —— 环境缺依赖：")
+        for msg in sorted(deps_missing):
+            print(f"  - {msg}")
+        print("\n结论：未通过（缺依赖时「evidence 是否真在原文该页」根本没查，不能报通过）。")
+        return 2
 
     if warns:
         print(f"\nWARN（{len(warns)} 条）：")

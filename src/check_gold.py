@@ -10,7 +10,7 @@
     python src/check_gold.py --source-dir data/raw      # 额外核对 evidence 是否真在原文档该页
     python src/check_gold.py --min-filled 5 --min-refusal 1
 
-退出码：0 = 全部通过；1 = 有 FAIL 行
+退出码：0 = 全部通过；1 = 有 FAIL 行；2 = 缺依赖，原文核对未真正执行（不算通过）
 """
 
 from __future__ import annotations
@@ -32,6 +32,14 @@ EXPECTED_DOCS = {"doc1_scan": "扫描版 PDF", "doc2_text": "文本版 PDF", "do
 # 各种连字符/波浪号/破折号统一成一个 '-'，避免全角半角差异导致误判
 _DASHES = dict.fromkeys(map(ord, "~～〜﹏-−–—－"), "-")
 _NUM_RE = re.compile(r"[-+]?\d+(?:\.\d+)?")
+
+
+class MissingDependency(RuntimeError):
+    """原文核对所需的第三方库缺失。
+
+    这一项必须是硬错误，不能降级成 WARN：缺 pdfplumber / python-docx 时
+    「evidence 是否真在原文该页」这一步根本没执行，任何「结论：通过」都是假的。
+    """
 
 
 def norm(text: str) -> str:
@@ -70,31 +78,42 @@ def value_traceable(value: str, evidence: str) -> tuple[bool, str]:
 
 
 def page_text(path: Path, page: int) -> tuple[str | None, str]:
-    """尽力抽取某一页的文字，返回 (文本, 说明)。取不到时文本为 None。"""
+    """尽力抽取某一页的文字，返回 (文本, 说明)。取不到时文本为 None。
+
+    缺依赖（pdfplumber / python-docx）时抛 MissingDependency，而不是返回 None：
+    「核对没做」和「核对做不了」是两件事，前者不能算通过。
+    """
     suffix = path.suffix.lower()
-    try:
-        if suffix == ".pdf":
-            try:
-                import pdfplumber  # type: ignore
-            except ModuleNotFoundError:
-                return None, "未安装 pdfplumber，跳过原文核对（pip install pdfplumber）"
+    if suffix == ".pdf":
+        try:
+            import pdfplumber  # type: ignore
+        except ModuleNotFoundError as exc:
+            raise MissingDependency(
+                "未安装 pdfplumber，PDF 原文核对无法执行（pip install -r requirements.txt）"
+            ) from exc
+        try:
             with pdfplumber.open(str(path)) as pdf:
                 if page < 1 or page > len(pdf.pages):
                     return None, f"页码 {page} 超出范围（该 PDF 共 {len(pdf.pages)} 页）"
                 return (pdf.pages[page - 1].extract_text() or ""), ""
-        if suffix in (".docx", ".doc"):
-            try:
-                import docx  # type: ignore
-            except ModuleNotFoundError:
-                return None, "未安装 python-docx，跳过原文核对（pip install python-docx）"
+        except Exception as exc:  # 文件损坏、加密等
+            return None, f"读取原文档失败：{type(exc).__name__}: {exc}"
+    if suffix in (".docx", ".doc"):
+        try:
+            import docx  # type: ignore
+        except ModuleNotFoundError as exc:
+            raise MissingDependency(
+                "未安装 python-docx，Word 原文核对无法执行（pip install -r requirements.txt）"
+            ) from exc
+        try:
             d = docx.Document(str(path))
             parts = [p.text for p in d.paragraphs]
             for table in d.tables:
                 for row in table.rows:
                     parts.extend(cell.text for cell in row.cells)
             return "\n".join(parts), ""
-    except Exception as exc:  # 文件损坏、加密等
-        return None, f"读取原文档失败：{type(exc).__name__}: {exc}"
+        except Exception as exc:  # 文件损坏、加密等
+            return None, f"读取原文档失败：{type(exc).__name__}: {exc}"
     return None, f"不支持的文件类型：{suffix}"
 
 
@@ -126,6 +145,7 @@ def main() -> int:
 
     fails: list[str] = []
     warns: list[str] = []
+    deps_missing: set[str] = set()
     stats: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "filled": 0, "refusal": 0})
     seen: dict[tuple, int] = {}
     source_dir = Path(args.source_dir)
@@ -191,7 +211,12 @@ def main() -> int:
             if not path.exists():
                 warns.append(f"第 {idx} 行：找不到原文档 {path}，跳过原文核对")
             else:
-                text, note = page_text(path, page)
+                try:
+                    text, note = page_text(path, page)
+                except MissingDependency as exc:
+                    # 缺依赖 = 这一步没执行，不能降级成 WARN，最后要硬失败
+                    deps_missing.add(str(exc))
+                    continue
                 if text is None:
                     warns.append(f"第 {idx} 行：{note}")
                 elif not text.strip():
@@ -220,6 +245,13 @@ ce")
     filled_total = sum(s["filled"] for s in stats.values())
     refusal_total = sum(s["refusal"] for s in stats.values())
     print(f"\n合计：有效标注 {filled_total} 行，拒答 {refusal_total} 行")
+
+    if deps_missing:
+        print("\n[FAIL] 原文核对没有真正执行 —— 环境缺依赖：")
+        for msg in sorted(deps_missing):
+            print(f"  - {msg}")
+        print("\n结论：未通过（缺依赖时「evidence 是否真在原文该页」根本没查，不能报通过）。")
+        return 2
 
     if warns:
         print(f"\nWARN（{len(warns)} 条，可选择接受）：")
